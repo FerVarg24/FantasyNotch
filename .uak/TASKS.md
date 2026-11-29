@@ -555,7 +555,7 @@ Format rules (the CLI parses them):
 - **Priority:** P2
 - **Estimate:** 1 h
 - **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md`
-- **Depends on:** FN-028
+- **Depends on:** FN-028, FN-030
 - **Uses contract:** None
 - **Related:** None
 - **Paths:** README.md, CHANGELOG.md, docs/runbook.md
@@ -567,3 +567,23 @@ Format rules (the CLI parses them):
   - Sin captura del aviso no se inventa: se anota como pendiente del humano si no existe
 - **Verify:** `test -s README.md && grep -q 'Avisos de puntos' README.md && grep -q 'Avisos de puntos' CHANGELOG.md && grep -q 'Avisos de puntos' docs/runbook.md`
 - **Next step:** Añadir la sección «Avisos de puntos» al README
+
+## FN-030 · Documentación: el valor real de `in_game` y el modo en vivo, observados el 2026-11-29
+
+- **Type:** docs
+- **Priority:** P2
+- **Estimate:** 45 min
+- **Rubric / Spec:** grabación y logs del domingo 2026-11-29 (296 consultas con HTTP 200, `~/Documents/FantasyNotch-recordings/2026-11-29/`, fuera del repositorio) · pendientes del runbook
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-029
+- **Paths:** README.md, CHANGELOG.md, docs/runbook.md, Packages/SleeperKit/Sources/SleeperKit/API/Client/ScoresClient.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - El comentario de `ScoresClient.swift` deja de decir que `in_game` «se infiere» o «nunca se observó» y cita lo observado el 2026-11-29: `status: "in_game"` con `metadata.is_in_progress: true`, junto a `pre_game` y `complete`. **Solo cambia el comentario, ningún código**; las pruebas de `Scores` siguen pasando
+  - Runbook, «Verificado en un Mac real»: se añade lo del 2026-11-29 con su método: los tres valores de `status` vistos; el primer `in_game` visto a las 12:04 y el paso del poller de «día de juego» (5 min) a «en vivo» (60–64 s) en su siguiente consulta, a las 12:06:13; las consultas de `scores` y `/matchups` al unísono sin errores; el marcador, el punto que pulsa y «Reducir movimiento» con partidos en juego según el reporte general del humano («todo se ve bien»), marcado como tal y sin detalle por prueba
+  - Runbook, «Pendiente de verificar»: se quitan `in_game` y el modo en vivo y el pulso con «Reducir movimiento», y se deja lo que sigue sin probar (la frescura medida, el camino «Abrir de todos modos» de macOS 15 y el borrado real de ajustes y caché). La tabla de síntomas añade que al inicio de una ventana de partidos la app puede ir hasta unos 5 min por detrás, porque sigue en el modo de 5 min hasta su siguiente consulta
+  - README («Limitaciones conocidas») y CHANGELOG («Notas») dejan de decir que `in_game` nunca se observó, y siguen avisando de lo que sí queda sin verificar: el reloj y el down & distance, y que el endpoint no es documentado
+  - Cada cifra indica su origen (grabación, log o reporte del humano); no se inventa ninguna
+- **Verify:** `! grep -q 'nunca se observó' Packages/SleeperKit/Sources/SleeperKit/API/Client/ScoresClient.swift && ! grep -q 'nunca se han observado' README.md && grep -q '2026-11-29' docs/runbook.md && swift test --package-path Packages/SleeperKit --filter Scores`
+- **Next step:** Ejecutar el Verify, ver que falla, y reescribir el comentario de `ScoresClient.swift` con el valor real observado
