@@ -1,5 +1,5 @@
 # Spec 002 · Avisos de puntos en el notch
-- Status: draft · Owner: fer · PROJECT principles: 1, 4 (el 5, «Discreta», choca con la intención de esta función: ver Open questions)
+- Status: approved (fer, 2026-11-28) · Owner: fer · PROJECT principles: 1, 4, 5 (el 5 se reescribe como «Respetuosa» en el PR #44)
 
 ## Problem
 El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con sus puntos. Pero **el total cambia sin avisar**: para saber *quién* anotó hay que estar mirando el notch justo cuando cambia, o abrir la vista expandida y comparar de memoria. Con consultas cada 60 s y varios partidos a la vez, los cambios pasan desapercibidos. No hay una medición de cuánto; es la observación del autor al usar la app en una liga de prueba.
@@ -64,13 +64,15 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 - Filtrar por jugador o por posición.
 
 ## Open questions
+Aprobadas con el spec el 2026-11-28: se toman las propuestas indicadas en cada una y los números se ajustan con datos reales.
+
 - [x] **Forma del aviso:** respondida por el humano (2026-11-28): explorar el compacto, y que sea vistoso. Queda abierta la comparación A (zonas compactas) frente a B (píldora bajo el notch). · answered by spike (nueva tarea)
 - [x] **Principio 5 de PROJECT.md («Discreta»):** respondida (2026-11-28): se reescribe conservando lo técnico (no robar el foco, no bloquear clics, caer a la barra de menús sin notch) y se aclara «notificaciones». El humano pidió que lo prepare un agente; el PR lo mergea él. · answered by fer
 - [x] **¿Qué significa «vistoso»?** Respondida (2026-11-28): animaciones bonitas y placenteras al estilo de Apple; sin sonido ni vibración por ahora. · answered by fer
 - [ ] **¿Se anima bien el cambio de ancho del compacto en DynamicNotchKit 1.1.0, y la píldora B cabe y se ve bien?** Sin verificar: es lo primero que probaría una tarea de spike en un Mac con notch, antes de construir nada. · answered by spike (nueva tarea)
-- [ ] **Números propuestos** (0.1 de umbral, 10 min de hueco, 3 s por tarjeta, 4 por consulta, 8 en cola, 120 pt): son puntos de partida; se ajustan con datos reales. · answered by fer tras ver datos
-- [ ] **Puntos negativos:** ¿mostrarlos? Propongo que sí, con «−». · answered by fer
-- [ ] **Sin notch:** ¿texto en el título de la barra de menús por 3 s? Propongo que sí, por el principio 5. · answered by fer
-- [ ] **VoiceOver:** ¿anunciar cada tarjeta? Puede ser ruidoso con muchas anotaciones. Propongo anunciar solo si VoiceOver está activo y poder apagarlo con el mismo interruptor. · answered by fer
+- [x] **Números propuestos** (0.1 de umbral, 10 min de hueco, 3 s por tarjeta, 4 por consulta, 8 en cola, 120 pt): son puntos de partida; se ajustan con datos reales. · answered by fer tras ver datos
+- [x] **Puntos negativos:** ¿mostrarlos? Propongo que sí, con «−». · answered by fer
+- [x] **Sin notch:** ¿texto en el título de la barra de menús por 3 s? Propongo que sí, por el principio 5. · answered by fer
+- [x] **VoiceOver:** ¿anunciar cada tarjeta? Puede ser ruidoso con muchas anotaciones. Propongo anunciar solo si VoiceOver está activo y poder apagarlo con el mismo interruptor. · answered by fer
 - [x] **Datos reales del domingo:** respondida (2026-11-28): se graban con la liga de prueba el domingo 2026-11-29. Quedan por acordar los detalles: de dónde sale el ID de la liga, dónde se guardan los archivos sin anonimizar (fuera del repositorio), el horario, y si se graba también `scores` para ver por fin el valor real de `in_game`. · answered by fer
-- [ ] **Dónde viven los interruptores:** en el menú, porque `SettingsView` no está alojada en ninguna ventana. Depende de la decisión pendiente sobre esa pantalla. · answered by fer
+- [x] **Dónde viven los interruptores:** en el menú, porque `SettingsView` no está alojada en ninguna ventana. Depende de la decisión pendiente sobre esa pantalla. · answered by fer
