@@ -55,7 +55,8 @@ Para diagnosticar el polling o el arranque hay que compilar en Debug (`xcodebuil
 | El marcador sale como "desactualizado" | Dos refrescos seguidos fallaron (red, límite 429 o error 5xx de Sleeper). La app reintenta con backoff ×2 hasta 5 min y limpia el aviso en el primer éxito. Busca errores en la categoría `api`. |
 | El marcador no se refresca cada 60 s en vivo | El modo en vivo depende del endpoint no documentado de `api.sleeper.com`. Si falla, el poller conserva el modo anterior y, tras 3 fallos seguidos, baja de en vivo a día de juego hasta que vuelva a responder. |
 | El marcador se atrasa | Esperado hasta unos 2 minutos en el peor caso (caché de 60 s de Sleeper más un ciclo de 60 s). Es un cálculo, aún sin medir en un domingo de partidos. |
-| "Abrir al iniciar sesión" no se activa | Puede quedar pendiente de aprobación en *Ajustes del Sistema → Elementos de inicio*; la app lo indica en el menú. Sin verificar en una app firmada ad hoc. |
+| "Abrir al iniciar sesión" no se activa | Al activarlo, macOS muestra un aviso y la app aparece en *Ajustes del Sistema → General → Elementos de inicio* (verificado el 2026-11-28 con una build firmada ad hoc). Si no queda activo, puede estar pendiente de aprobación ahí; la app lo indica en el menú. Una build de pruebas registra su propia ruta: desactívalo al terminar. |
+| El notch parpadea menos de 1 s al despertar el Mac | Comportamiento conocido e inofensivo. Al despertar macOS avisa varias veces seguidas de un cambio de pantallas, aunque no haya cambiado nada, y la app cierra y reabre el notch en cada aviso. Se decidió no corregirlo. |
 
 ### Reiniciar los ajustes y la caché
 
@@ -68,7 +69,7 @@ defaults delete com.fervarg.FantasyNotch            # usuario, liga y versión d
 rm -f ~/Library/Containers/com.fervarg.FantasyNotch/Data/Library/Application\ Support/FantasyNotch/players-v1.json
 ```
 
-Si tras `defaults delete` la app sigue arrancando sin onboarding, borra el archivo de preferencias del contenedor: `rm -f ~/Library/Containers/com.fervarg.FantasyNotch/Data/Library/Preferences/com.fervarg.FantasyNotch.plist`. Estas rutas salen del identificador de la app y de la configuración del sandbox, pero **no se han probado en un Mac real**.
+Si tras `defaults delete` la app sigue arrancando sin onboarding, borra el archivo de preferencias del contenedor: `rm -f ~/Library/Containers/com.fervarg.FantasyNotch/Data/Library/Preferences/com.fervarg.FantasyNotch.plist`. Ambas rutas existen en el contenedor (comprobado el 2026-11-28 listando el directorio), pero el borrado en sí (`defaults delete` y `rm`) **no se ha ejecutado** para no perder ajustes reales.
 
 Tras borrar los ajustes, la app vuelve al onboarding en el siguiente arranque. La caché de jugadores se vuelve a descargar sola (como máximo una vez al día).
 
@@ -80,6 +81,36 @@ swift test --package-path Packages/SleeperKit                                  #
 swift test --package-path Packages/SleeperKit --filter MatchupPollerTests      # un grupo
 ```
 
+## Verificado en un Mac real
+
+Probado el **2026-11-28**, un sábado por la tarde, en un MacBook con notch, con una **build de Debug** de `main` (commit `27c4c6d`) y la liga de prueba del autor. Los logs son los del subsistema `com.fervarg.FantasyNotch`. "Log" significa que se vio en ellos con su hora; "humano" significa que lo comprobó el autor a simple vista.
+
+| Qué | Resultado | Cómo se comprobó |
+|---|---|---|
+| Arranque con liga ya configurada | Salta el onboarding y muestra el marcador | humano |
+| "Refrescar ahora" | Pide `scores` y `matchups` | log |
+| Bloqueo de pantalla (`Ctrl+Cmd+Q`) | Pausa al bloquear; reanuda al desbloquear con un refresco inmediato | log |
+| Pantalla apagada (`pmset displaysleepnow`) | Pausa en el primer evento `screenOff`; reanuda al volver, con refresco inmediato | log |
+| Suspensión del Mac | Pausa al dormir; reanuda al despertar, con el refresco 0,2 s después | log |
+| Varios motivos de pausa a la vez (sueño, pantalla apagada y bloqueo) | Solo reanuda cuando se levanta el último; los eventos intermedios no hacen nada | log |
+| Monitor externo como pantalla principal | `hasNotch=false` y el marcador pasa al título del menú; al volver al Mac, `hasNotch=true` y vuelve el notch | log y humano |
+| "Abrir al iniciar sesión" | macOS muestra un aviso y la app aparece en Elementos de inicio | humano |
+| VoiceOver y "Reducir movimiento" en la vista expandida | Funcionan bien | humano (no se anotó la frase exacta que dice VoiceOver) |
+| Modo "día de juego" | Con partidos al día siguiente, el poller consultó cada 5 min exactos tras pedir `scores` | log |
+| Mínimo propio de 60 s para `scores` | Al despertar, a los 59,6 s de la última consulta, pidió `matchups` pero no `scores` | log |
+| Rutas del contenedor del sandbox | `players-v1.json` y `com.fervarg.FantasyNotch.plist` existen donde indica este runbook | listado del directorio |
+
+Matices:
+
+- Apagar la pantalla hizo que el Mac se bloqueara solo 230 ms después (el ajuste de pedir contraseña al apagarse la pantalla), así que **reanudar solo por pantalla encendida, sin bloqueo, no se aisló** en esta prueba. Lo cubren los tests unitarios de `PauseReasons`.
+- Los refrescos que siguen a un despertar no mostraron en el log si tuvieron éxito: el log registra el inicio de cada petición, no su resultado.
+
 ## Pendiente de verificar
 
-Cosas que este runbook no puede afirmar porque nadie las ha comprobado en un equipo real: el comportamiento de sueño, bloqueo de pantalla y monitor externo; la activación de "Abrir al iniciar sesión" con una firma ad hoc; las rutas del contenedor del sandbox para reiniciar ajustes y caché; la frescura real frente a la teórica; y los valores de estado en vivo de los partidos (`in_game`) en el endpoint no documentado.
+Sigue sin comprobarse en un equipo real:
+
+- **El estado en vivo de un partido.** El valor real que devuelve `scores` con un partido en curso (`in_game` o el que sea) y el paso del poller al modo en vivo de 60 s. Hace falta un partido de la NFL en juego; los casos en vivo de las pruebas son sintéticos.
+- **El pulso del punto de "jugando" con "Reducir movimiento".** Solo existe mientras un titular juega.
+- **La frescura real** frente a la teórica de hasta ~2 min, medida en un domingo de partidos.
+- **El camino "Abrir de todos modos"** de *Privacidad y seguridad* en macOS 15 o posterior con una descarga real del release.
+- **El borrado de ajustes y caché** (`defaults delete` y `rm`): se comprobó que las rutas existen, pero no se ejecutó el borrado.
