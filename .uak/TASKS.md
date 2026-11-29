@@ -388,3 +388,22 @@ Format rules (the CLI parses them):
   - La imagen no contiene datos personales: ni el usuario de Sleeper real ni nombres de ligas privadas
 - **Verify:** `test -s docs/images/notch.png && grep -q 'docs/images/notch.png' README.md && ! grep -q 'Captura:\*\* pendiente' README.md`
 - **Next step:** Esperar la captura del humano y añadirla a `docs/images/notch.png`
+
+## FN-021 · Runbook: registrar lo verificado en un Mac real el 2026-11-28 (followup de FN-013)
+
+- **Type:** docs
+- **Priority:** P2
+- **Estimate:** 30 min
+- **Rubric / Spec:** pruebas manuales en un Mac real del 2026-11-28 (build Debug de `main` en `27c4c6d`, logs de `com.fervarg.FantasyNotch`)
+- **Depends on:** FN-013
+- **Uses contract:** None
+- **Related:** None
+- **Paths:** docs/runbook.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Una sección "Verificado en un Mac real" con fecha, build probada y cómo se comprobó cada cosa (log, el humano o comprobación directa): bloqueo de pantalla, pantalla apagada y suspensión (pausa y reanudación con refresco inmediato, y reanuda solo cuando se levanta el último motivo de pausa), monitor externo sin notch, "Abrir al iniciar sesión", VoiceOver y "Reducir movimiento" en la vista expandida, modo "día de juego" tras consultar `scores`, y que las dos rutas del contenedor existen
+  - "Pendiente de verificar" queda solo con lo que sigue sin probar: el valor real de `in_game` y el modo en vivo, el pulso de "jugando" con "Reducir movimiento", la frescura medida, el camino "Abrir de todos modos" de macOS 15 y el efecto real de `defaults delete`/`rm` (las rutas existen, pero no se ejecutó el borrado)
+  - La tabla de síntomas deja de decir "sin verificar" en lo ya probado y añade el parpadeo del notch de menos de 1 s al despertar como comportamiento conocido e inofensivo
+  - No se inventan resultados: lo que el humano reportó sin detalle (por ejemplo la frase exacta de VoiceOver) se marca así
+- **Verify:** `grep -q 'Verificado en un Mac real' docs/runbook.md && ! grep -q 'no se han probado en un Mac real' docs/runbook.md && ! grep -q 'Sin verificar en una app firmada ad hoc' docs/runbook.md`
+- **Next step:** Añadir la sección "Verificado en un Mac real" al runbook
