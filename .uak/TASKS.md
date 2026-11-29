@@ -407,3 +407,163 @@ Format rules (the CLI parses them):
   - No se inventan resultados: lo que el humano reportó sin detalle (por ejemplo la frase exacta de VoiceOver) se marca así
 - **Verify:** `grep -q 'Verificado en un Mac real' docs/runbook.md && ! grep -q 'no se han probado en un Mac real' docs/runbook.md && ! grep -q 'Sin verificar en una app firmada ad hoc' docs/runbook.md`
 - **Next step:** Añadir la sección "Verificado en un Mac real" al runbook
+
+
+## FN-022 · Spike: forma del aviso en el notch (A zonas compactas frente a B píldora)
+
+- **Type:** spike
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Presentación, §Open questions · `docs/spikes/004-dynamicnotchkit.md`
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-027
+- **Paths:** docs/spikes/005-scoring-alert-form.md, docs/adr/0006-scoring-alert-form.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Un prototipo **desechable** (fuera del repositorio, como el del spike FN-004) probado en un Mac con notch con las dos formas: **A)** las dos zonas del compacto cambian de contenido y crecen hacia los lados; **B)** una píldora que baja del notch (estado expandido con contenido pequeño). Requiere a una persona con un Mac con notch
+  - Para cada forma se registra con evidencia: fluidez de la animación (sin tirones visibles), ancho o tamaño máximo sin tapar iconos de la barra de menús, si **bloquea clics** hacia otras apps y si **roba el foco** (la app activa no cambia), cómo reacciona al hover y al clic durante un aviso, y el aspecto con «Reducir movimiento»
+  - Se compara con una animación al estilo de macOS (resorte suave) y se anota qué parámetros se ven bien
+  - El documento termina con una línea `Decisión: A`, `Decisión: B` u otra, con las razones, y el ADR 0006 la recoge
+  - No se versiona código del prototipo. Lo que no se pudo medir se declara como tal
+- **Verify:** `test -s docs/spikes/005-scoring-alert-form.md && grep -q '^Decisión: ' docs/spikes/005-scoring-alert-form.md && test -s docs/adr/0006-scoring-alert-form.md`
+- **Next step:** Escribir en `docs/spikes/005-scoring-alert-form.md` las preguntas medibles del spike, cada una con cómo se mide
+
+## FN-023 · Fixtures reales de /matchups consecutivos, sin datos personales
+
+- **Type:** setup
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Non-functional (Calidad) · plan §Data and migrations, §Threat model
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-024
+- **Paths:** Packages/SleeperKit/Sources/SleeperKitMocks/Fixtures/recorded/, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/RecordedFixturesTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - De la grabación del 2026-11-29 (`~/Documents/FantasyNotch-recordings/2026-11-29/`, **fuera del repositorio**) se eligen entre 10 y 20 respuestas consecutivas de `/matchups` que incluyan cambios de puntos: como mínimo una anotación de un titular propio, una de un titular del rival y, si las hay, varias entre dos consultas. Se copian **sin transformar** como `matchups_rec_NNNN.json`, numeradas en el orden de consulta
+  - Si la grabación capturó un partido en juego, se añade una muestra de `scores` como `scores_rec_live.json` para fijar el valor real de `status`; si no, se declara pendiente
+  - `RecordedFixturesTests` comprueba que cada fixture decodifica con `SleeperDecoder`, que sus claves son solo las del contrato de `Matchup`, y que **ninguno contiene el ID de la liga ni claves de usuario**
+  - `recorded/README.md` documenta el origen (real, fecha, intervalo de 60 s, sin transformar) y cómo se eligieron las respuestas
+  - Si la grabación no existe o no tiene cambios de puntos, la tarea se bloquea y lo dice; no se inventan datos
+- **Verify:** `swift test --package-path Packages/SleeperKit --filter RecordedFixturesTests`
+- **Next step:** Escribir `RecordedFixturesTests` con un test que falle: debe haber al menos 10 fixtures `matchups_rec_*` que decodifican
+
+## FN-024 · ScoringEvent y ScoringEventDetector (lógica pura)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Detección · ADR 0005 · plan §Contracts
+- **Depends on:** FN-023
+- **Uses contract:** None
+- **Related:** FN-025, FN-028
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringEvent.swift, Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringEventDetector.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringEventDetectorTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ingest` devuelve un evento por cada titular presente del mismo lado en los dos snapshots cuya diferencia sea ≥ 0.1, con `leagueId`, semana, lado, jugador, diferencia con signo y hora; varias jugadas entre consultas salen sumadas; el rival y las diferencias negativas funcionan igual
+  - Sin snapshot previo de la misma semana (arranque, cambio de semana, `reset()` tras cambiar de liga) no hay eventos y el entrante es la nueva base; con más de 10 minutos entre snapshots tampoco
+  - Un titular que entra o sale de la alineación no genera evento; un snapshot repetido (`isStale`) tampoco
+  - Robusto ante valores raros: `nan`, infinitos y diferencias absurdas (±1000) se ignoran
+  - Con la secuencia real de fixtures, se comprueba que la suma de diferencias de cada lado coincide con el cambio de su total (±0.05) en las consultas sin cambio de alineación; si no coincide, se documenta por qué
+- **Verify:** `swift test --package-path Packages/SleeperKit --filter ScoringEventDetectorTests`
+- **Next step:** Escribir un test que falle: dos snapshots donde un titular propio pasa de 0.0 a 6.0 dan un evento `.mine` con diferencia 6.0
+
+## FN-025 · ScoringAlertQueue (carrusel, lógica pura)
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Presentación · plan §Contracts
+- **Depends on:** FN-024
+- **Uses contract:** FN-024
+- **Related:** FN-027, FN-028
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringAlertQueue.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertQueueTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `next()` devuelve las tarjetas ordenadas por diferencia absoluta, de mayor a menor, con orden estable en empates
+  - De una misma consulta salen como máximo 4 tarjetas y, si hay más, una tarjeta final `.more(N)` con N correcto
+  - Si llegan eventos mientras hay tarjetas en cola, se añaden combinando las del mismo jugador y lado (suma de diferencias), con un máximo de 8 en cola; lo que sobra se resume en `.more(N)`
+  - Con `includeRival: false` no entra ningún evento del rival; `discard()` vacía la cola; sin tarjetas `next()` devuelve `nil`
+  - Con 100 eventos la cola no crece sin límite
+- **Verify:** `swift test --package-path Packages/SleeperKit --filter ScoringAlertQueueTests`
+- **Next step:** Escribir un test que falle: con 6 eventos `next()` da 4 tarjetas y una `.more(2)`
+
+## FN-026 · Ajustes de los avisos: claves, interruptores del menú y textos es/en
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Control · plan §Data and migrations
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-027, FN-028
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/AlertSettings.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/AlertSettingsTests.swift, App/MenuBar/MenuBarContent.swift, App/Localizable.xcstrings
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `AlertSettings` define las claves exactas `scoringAlertsEnabled` y `scoringAlertsIncludeOpponent`, ambas `Bool` con valor `true` cuando no existen en `UserDefaults`; se prueba con una suite de `UserDefaults` temporal. No se toca `settingsVersion`
+  - El menú ofrece «Avisos de puntos» e «Incluir al rival», enlazados con `@AppStorage` a esas claves dentro de `MenuBarContent`, sin pasar nada desde `FantasyNotchApp.swift`; «Incluir al rival» se deshabilita mientras los avisos están apagados
+  - Los dos textos están en `Localizable.xcstrings` en español y en inglés, ambos traducidos
+  - Cambiar un interruptor se aplica sin reiniciar
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: `AlertSettings` con `UserDefaults` vacío da los dos valores en `true`
+
+## FN-027 · Formato del texto y tarjeta animada en el notch
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Presentación, §Accesibilidad · ADR 0006 · `docs/DESIGN.md`
+- **Depends on:** FN-022, FN-025, FN-026
+- **Uses contract:** FN-025
+- **Related:** FN-028
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringAlertFormat.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertFormatTests.swift, App/Notch/ScoringAlertView.swift, App/Notch/CompactNotchView.swift, App/Notch/NotchModel.swift, App/Notch/NotchController.swift, App/Notch/NotchText.swift, App/Localizable.xcstrings
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ScoringAlertFormat` da `+6.4` y `−2.0` (signo menos real, un decimal, sin `-0.0`) y el apellido del jugador (sin sufijos `Jr.`, `Sr.`, `II`, `III`; las defensas por su código); se prueba con nombres reales de los fixtures
+  - La tarjeta usa la **forma que decida el ADR 0006** y muestra el avatar del equipo que anotó y `+6.4 <apellido>`; verde si favorece al usuario y rojo si favorece al rival, siempre con signo y avatar para que el color no sea la única señal
+  - Aparece, se reemplaza y desaparece con una animación de resorte suave al estilo de macOS, sin tirones; con «Reducir movimiento» se cambia sin deslizar ni rebotar
+  - Etiqueta de VoiceOver por tarjeta, contraste ≥ 4.5:1 sobre el negro del notch, textos en `Localizable.xcstrings` en es y en
+  - Previews con `MockSleeperAPI` tras `canImport(SleeperKitMocks)`. La prueba en un Mac con notch queda documentada en el PR, sin afirmar lo que no se vio
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: `ScoringAlertFormat` da `+6.4` para 6.4 y `−2.0` para −2.0
+
+## FN-028 · ScoringAlertPresenter y cableado: con notch, sin notch y VoiceOver
+
+- **Type:** integration
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` (todos los criterios de Presentación y Control) · plan §Design
+- **Depends on:** FN-027
+- **Uses contract:** FN-024, FN-025, FN-026, FN-027
+- **Related:** FN-029
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringAlertPresenter.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertPresenterTests.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertsPipelineTests.swift, App/AppModel/AppModel.swift, App/MenuBar/MenuBarScoreTitle.swift, App/Notch/NotchController.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ScoringAlertPresenter` muestra una tarjeta cada 3 s con un reloj inyectable, descarta la cola al expandir el usuario y no muestra nada mientras la vista expandida está abierta; respeta los dos interruptores, leídos en cada evento y por tanto sin reiniciar
+  - Prueba de extremo a extremo en SleeperKit: la secuencia real de fixtures → detector → cola → presentador con reloj falso produce las tarjetas esperadas, y **al arrancar, al cambiar de liga y tras un hueco de más de 10 minutos no sale ningún aviso**
+  - `AppModel` alimenta el detector con el `leagueId` configurado, lo reinicia al cambiar de liga y pasa los eventos al presentador; el texto sale en el notch con notch y en el título de la barra de menús sin notch (3 s por tarjeta)
+  - Con VoiceOver activo cada tarjeta se anuncia una vez con baja prioridad («Jalen Hurts, más 6.4 puntos»)
+  - Un `Logger` de la categoría `alerts` solo con contadores; ningún nombre en los logs
+  - Prueba manual documentada en el PR con datos reales (la grabación reproducida o un partido en vivo), sin afirmar lo que no se vio
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: con la secuencia real de fixtures, el primer snapshot no produce ninguna tarjeta
+
+## FN-029 · Documentación: README, CHANGELOG y runbook de los avisos
+
+- **Type:** docs
+- **Priority:** P2
+- **Estimate:** 1 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md`
+- **Depends on:** FN-028
+- **Uses contract:** None
+- **Related:** None
+- **Paths:** README.md, CHANGELOG.md, docs/runbook.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - README: qué hacen los avisos de puntos, que llegan con el retraso del marcador (60–120 s) y que no dicen qué jugada fue; cómo apagarlos desde el menú
+  - CHANGELOG con la entrada de la versión que los incluya (`0.2.0`, sin fecha hasta publicarla) y el cambio del principio 5 de `PROJECT.md`
+  - Runbook: tabla de síntomas con «no salen avisos» (interruptor apagado, primera consulta tras arrancar o despertar sin línea base, hueco de más de 10 minutos) y cómo ver los contadores con `log stream` de la categoría `alerts`
+  - Sin captura del aviso no se inventa: se anota como pendiente del humano si no existe
+- **Verify:** `test -s README.md && grep -q 'Avisos de puntos' README.md && grep -q 'Avisos de puntos' CHANGELOG.md && grep -q 'Avisos de puntos' docs/runbook.md`
+- **Next step:** Añadir la sección «Avisos de puntos» al README
