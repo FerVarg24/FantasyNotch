@@ -10,7 +10,7 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 - Al anotar entre dos consultas, el notch **crece un poco** y dice «+X puntos de <jugador>».
 - Si varios anotaron entre consultas, un **carrusel automático**.
 - Los avisos van **antes** que varias ligas.
-- **Vistosos, no discretos:** el aviso debe llamar la atención. El principio 5 de `PROJECT.md` («Discreta») no refleja esa intención y se corregirá en el documento (lo cambia el humano por PR).
+- **Vistosos, no discretos:** el aviso debe llamar la atención con **animaciones bonitas y placenteras de ver, al estilo de Apple/macOS** (resortes suaves, transiciones fluidas). **Sin sonido ni vibración por ahora.** El principio 5 de `PROJECT.md` («Discreta») no refleja esa intención y se corrige por PR (preparado a petición del humano).
 - **Explorar primero la idea del compacto** (las dos zonas junto al notch cambian de contenido), comparándola en un Mac con notch con una píldora que baja del notch; la forma final la decide esa prueba (spike).
 - **Datos reales:** se graban el domingo 2026-11-29 con la liga de prueba.
 
@@ -36,7 +36,8 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 - If there are more than 4 events from one poll, the system shall show the first 4 and a final card «+N más».
 - When new events arrive while cards are showing, the system shall append them, merging cards of the same player, with at most 8 cards queued.
 - When the user hovers or clicks the notch (expanded view), the system shall discard the queued cards; while the expanded view is open the system shall show no cards.
-- If «Reducir movimiento» is on, cards shall replace each other without sliding, keeping the same timing.
+- When a card appears, is replaced or disappears, the system shall animate it with a smooth spring-style transition, in the style of macOS, without dropped frames.
+- If «Reducir movimiento» is on, cards shall replace each other without sliding or bouncing (instant swap or fade), keeping the same timing.
 - If the main screen has no notch, the system shall show the same text in the menu bar title for 3 s per card, then the score again.
 - Negative differences (turnovers, stat corrections) shall be shown with the sign «−», with the same rules.
 
@@ -64,9 +65,8 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 
 ## Open questions
 - [x] **Forma del aviso:** respondida por el humano (2026-11-28): explorar el compacto, y que sea vistoso. Queda abierta la comparación A (zonas compactas) frente a B (píldora bajo el notch). · answered by spike (nueva tarea)
-- [ ] **Principio 5 de PROJECT.md («Discreta»):** no refleja que la función deba ser vistosa. Hay que reescribirlo conservando lo técnico que sí importa (no robar el foco, no bloquear clics, caer a la barra de menús sin notch). Es tu documento: lo cambias tú por PR, o pides que prepare yo el PR. · answered by fer
-- [ ] **PROJECT.md** también dice «Fuera de alcance: notificaciones». Estos avisos son visuales y dentro del notch, no notificaciones del sistema; conviene aclarar esa línea en el mismo PR. · answered by fer
-- [ ] **¿Qué significa «vistoso»?** Animación (rebote, deslizamiento), brillo del color, tamaño, o sonido/vibración (hoy fuera de alcance). Cada uno cambia el diseño y el coste. · answered by fer
+- [x] **Principio 5 de PROJECT.md («Discreta»):** respondida (2026-11-28): se reescribe conservando lo técnico (no robar el foco, no bloquear clics, caer a la barra de menús sin notch) y se aclara «notificaciones». El humano pidió que lo prepare un agente; el PR lo mergea él. · answered by fer
+- [x] **¿Qué significa «vistoso»?** Respondida (2026-11-28): animaciones bonitas y placenteras al estilo de Apple; sin sonido ni vibración por ahora. · answered by fer
 - [ ] **¿Se anima bien el cambio de ancho del compacto en DynamicNotchKit 1.1.0, y la píldora B cabe y se ve bien?** Sin verificar: es lo primero que probaría una tarea de spike en un Mac con notch, antes de construir nada. · answered by spike (nueva tarea)
 - [ ] **Números propuestos** (0.1 de umbral, 10 min de hueco, 3 s por tarjeta, 4 por consulta, 8 en cola, 120 pt): son puntos de partida; se ajustan con datos reales. · answered by fer tras ver datos
 - [ ] **Puntos negativos:** ¿mostrarlos? Propongo que sí, con «−». · answered by fer
