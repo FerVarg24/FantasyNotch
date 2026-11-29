@@ -37,3 +37,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1793653454 | FN-020 | Pie de foto sin afirmar si los datos son reales o de ejemplo | Why: No lo se; el criterio pide declararlo si son de ejemplo y el humano debe confirmarlo
 - 1793657215 | FN-020 | Nombre de equipo cambiado a Your Team por el humano y recapturado; imagenes sin tocar | Why: El criterio excluye el usuario de Sleeper real; la primera captura expandida lo mostraba (FerVargas24)
 - 1795913748 | FN-021 | Fila de VoiceOver marcada sin la frase exacta; el reanudar solo por pantalla encendida queda como no aislado | Why: No inventar resultados: el humano reporto que funciona sin detalle; el Mac se bloqueo 230 ms tras apagar la pantalla
+- 1795987685 | FN-030 | El reporte general del humano (todo se ve bien) se anota como tal; el pulso con Reducir movimiento no se afirma por separado | Why: No inventar detalle que el humano no dio; el pulso era un punto aislado de la lista de pendientes
