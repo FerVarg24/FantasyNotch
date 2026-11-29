@@ -11,7 +11,7 @@ Resultado medible: el marcador del notch refleja un cambio de puntos de Sleeper 
 2. Nothing reaches `main` without green CI and human CODEOWNERS approval.
 3. Every decision that is costly to reverse has an ADR (`docs/adr/`): target de macOS, dependencias nuevas, formato de caché, estrategia de polling.
 4. **Buen ciudadano de la API de Sleeper:** ≤ 1 llamada a `/matchups` cada 60 s por liga con partidos en vivo, polling largo o pausado fuera de juego, `/players/nfl` como máximo 1 vez al día, backoff exponencial ante 429/5xx.
-5. **Discreta:** nunca roba el foco, no tapa contenido fuera del área del notch y en Macs sin notch cae a la barra de menú.
+5. **Respetuosa:** nunca roba el foco ni bloquea clics hacia otras apps, y en Macs sin notch cae a la barra de menú. Dentro del notch puede ser vistosa: animaciones cuidadas al estilo de macOS, siempre respetando «Reducir movimiento».
 6. **MIT y código limpio:** no se copia código de proyectos GPL (MenuScores, boring.notch); solo se usan como referencia de arquitectura.
 
 ## Stack
@@ -54,7 +54,7 @@ xcodegen generate && xcodebuild -scheme FantasyNotch -destination 'platform=macO
 - Polling adaptativo: 60 s en vivo, minutos entre partidos, 30–60 min sin juegos, pausa al dormir la Mac.
 - Menú en la barra: cambiar de liga, refrescar, abrir al iniciar sesión, salir.
 
-**Fuera de alcance (por ahora):** otras plataformas (ESPN, Yahoo), varias ligas a la vez en el notch, notificaciones, iOS/widgets, firma y notarización, Sparkle.
+**Fuera de alcance (por ahora):** otras plataformas (ESPN, Yahoo), varias ligas a la vez en el notch, notificaciones del sistema (Centro de notificaciones; los avisos dentro del notch no lo son), iOS/widgets, firma y notarización, Sparkle.
 
 ## Non-functional requirements (measurable)
 | Attribute | Target | Measured by |
