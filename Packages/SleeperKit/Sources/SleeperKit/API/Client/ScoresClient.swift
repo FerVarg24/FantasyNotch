@@ -48,7 +48,8 @@ public struct ScoreGame: Codable, Sendable, Equatable {
     }
 
     public let gameId: String?
-    /// Valores observados: `pre_game` y `complete`. `in_game` se infiere, **nunca se observó** en un partido real.
+    /// Valores observados en partidos reales el 2026-11-29: `pre_game`, `in_game` (con `metadata.is_in_progress == true`)
+    /// y `complete`.
     public let status: String?
     public let startTime: Int?
     public let metadata: Metadata?

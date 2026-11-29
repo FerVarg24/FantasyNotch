@@ -19,7 +19,7 @@ Primera versión. Todavía no se ha cortado ningún release ni existe el tag `v0
 
 ### Notas
 
-- El estado en vivo de los partidos usa un endpoint no documentado de Sleeper (`api.sleeper.com`). Valores como `in_game`, el reloj y el down & distance nunca se observaron en un partido real.
+- El estado en vivo de los partidos usa un endpoint no documentado de Sleeper (`api.sleeper.com`). El valor `status: "in_game"` (con `is_in_progress: true`) se observó con partidos reales el 2026-11-29; el reloj y el down & distance ni se usan ni se han observado.
 - El intervalo en vivo es de 60 s y no de 15 s: Sleeper cachea `/matchups` 60 s (spike FN-003, ADR 0003).
 - Textos solo en español; la localización es/en y la accesibilidad completa están pendientes.
 - La pantalla de ajustes existe pero todavía no está alojada en ninguna ventana.
