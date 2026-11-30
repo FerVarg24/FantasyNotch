@@ -57,7 +57,7 @@ El proyecto de Xcode se genera desde `project.yml`; no se versiona. Para empaque
 
 ## Limitaciones conocidas
 
-- El estado "en vivo" de un partido depende de ese endpoint no documentado. Algunos valores (por ejemplo `in_game`) nunca se han observado en un partido real; los casos en vivo de las pruebas son sintéticos.
+- El estado "en vivo" de un partido depende de ese endpoint no documentado, que puede cambiar sin aviso. El valor `in_game` sí se observó con partidos reales (2026-11-29); el reloj y el down & distance ni se usan ni se han verificado. Los casos en vivo de las pruebas unitarias siguen siendo sintéticos.
 - El marcador puede tardar hasta unos 2 minutos en reflejar un cambio: Sleeper cachea `/matchups` 60 s y la app lo consulta cada 60 s en vivo. Es un cálculo del peor caso, aún sin medir en un domingo de partidos.
 - Los textos están solo en español por ahora.
 

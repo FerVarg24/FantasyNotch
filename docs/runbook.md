@@ -54,7 +54,8 @@ Para diagnosticar el polling o el arranque hay que compilar en Debug (`xcodebuil
 | No aparece ningún marcador | ¿Hay liga configurada? Menú → *Cambiar de liga…*. ¿Es semana de bye? Se muestra "Sin matchup". ¿Sin notch en la pantalla principal? El marcador va en el título del menú de la barra, no en el notch. |
 | El marcador sale como "desactualizado" | Dos refrescos seguidos fallaron (red, límite 429 o error 5xx de Sleeper). La app reintenta con backoff ×2 hasta 5 min y limpia el aviso en el primer éxito. Busca errores en la categoría `api`. |
 | El marcador no se refresca cada 60 s en vivo | El modo en vivo depende del endpoint no documentado de `api.sleeper.com`. Si falla, el poller conserva el modo anterior y, tras 3 fallos seguidos, baja de en vivo a día de juego hasta que vuelva a responder. |
-| El marcador se atrasa | Esperado hasta unos 2 minutos en el peor caso (caché de 60 s de Sleeper más un ciclo de 60 s). Es un cálculo, aún sin medir en un domingo de partidos. |
+| El marcador se atrasa | Esperado hasta unos 2 minutos en el peor caso (caché de 60 s de Sleeper más un ciclo de 60 s). Es un cálculo, aún sin medir con marcas de tiempo. |
+| Al empezar los partidos el marcador va hasta unos 5 min por detrás | Al inicio de una ventana de partidos la app sigue en el modo de «día de juego» (consulta cada 5 min) hasta su siguiente consulta, y solo entonces pasa a «en vivo». El 2026-11-29 el primer `in_game` se vio en la grabación a las 12:04 y la app pasó a en vivo en su consulta de las 12:06:13. Pasa solo; no hay nada que arreglar. |
 | "Abrir al iniciar sesión" no se activa | Al activarlo, macOS muestra un aviso y la app aparece en *Ajustes del Sistema → General → Elementos de inicio* (verificado el 2026-11-28 con una build firmada ad hoc). Si no queda activo, puede estar pendiente de aprobación ahí; la app lo indica en el menú. Una build de pruebas registra su propia ruta: desactívalo al terminar. |
 | El notch parpadea menos de 1 s al despertar el Mac | Comportamiento conocido e inofensivo. Al despertar macOS avisa varias veces seguidas de un cambio de pantallas, aunque no haya cambiado nada, y la app cierra y reabre el notch en cada aviso. Se decidió no corregirlo. |
 
@@ -105,12 +106,22 @@ Matices:
 - Apagar la pantalla hizo que el Mac se bloqueara solo 230 ms después (el ajuste de pedir contraseña al apagarse la pantalla), así que **reanudar solo por pantalla encendida, sin bloqueo, no se aisló** en esta prueba. Lo cubren los tests unitarios de `PauseReasons`.
 - Los refrescos que siguen a un despertar no mostraron en el log si tuvieron éxito: el log registra el inicio de cada petición, no su resultado.
 
+### Con partidos en juego (2026-11-29)
+
+Un domingo, con la misma build de Debug y la liga de prueba, y con una grabación de `/matchups` y `scores` cada minuto desde las 11:45 (fuera del repositorio). Al revisarla a las 14:13 llevaba 296 consultas (148 por endpoint), todas con HTTP 200.
+
+| Qué | Resultado | Cómo se comprobó |
+|---|---|---|
+| Valores de `status` de un partido | `pre_game`, `in_game` (con `metadata.is_in_progress: true`) y `complete` | grabación de `scores` |
+| Paso a modo en vivo | La app consultó cada 5 min («día de juego») hasta las 12:06:13 y desde entonces cada 60–64 s; el primer `in_game` se vio en la grabación a las 12:04 | log y grabación |
+| Consultas durante los partidos | `scores` y `/matchups` a la vez, con 60–64 s entre rondas y sin huecos de backoff | log |
+| Cambios de puntos de mi matchup | La app registró 34 eventos `points changed` entre las 12:06 y las 14:14 | log |
+| Marcador, punto que pulsa y «Reducir movimiento» con partidos en juego | «Todo en el notch se ve bien» | humano (reporte general, sin detalle por prueba) |
+
 ## Pendiente de verificar
 
 Sigue sin comprobarse en un equipo real:
 
-- **El estado en vivo de un partido.** El valor real que devuelve `scores` con un partido en curso (`in_game` o el que sea) y el paso del poller al modo en vivo de 60 s. Hace falta un partido de la NFL en juego; los casos en vivo de las pruebas son sintéticos.
-- **El pulso del punto de "jugando" con "Reducir movimiento".** Solo existe mientras un titular juega.
-- **La frescura real** frente a la teórica de hasta ~2 min, medida en un domingo de partidos.
+- **La frescura real** frente a la teórica de hasta ~2 min: hace falta medirla con marcas de tiempo. La grabación del 2026-11-29 podría servir, pero no se ha hecho.
 - **El camino "Abrir de todos modos"** de *Privacidad y seguridad* en macOS 15 o posterior con una descarga real del release.
 - **El borrado de ajustes y caché** (`defaults delete` y `rm`): se comprobó que las rutas existen, pero no se ejecutó el borrado.
