@@ -556,7 +556,7 @@ Format rules (the CLI parses them):
 - **Priority:** P2
 - **Estimate:** 1 h
 - **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md`
-- **Depends on:** FN-028, FN-030
+- **Depends on:** FN-028, FN-030, FN-031
 - **Uses contract:** None
 - **Related:** None
 - **Paths:** README.md, CHANGELOG.md, docs/runbook.md
@@ -588,3 +588,24 @@ Format rules (the CLI parses them):
   - Cada cifra indica su origen (grabación, log o reporte del humano); no se inventa ninguna
 - **Verify:** `! grep -q 'nunca se observó' Packages/SleeperKit/Sources/SleeperKit/API/Client/ScoresClient.swift && ! grep -q 'nunca se han observado' README.md && grep -q '2026-11-29' docs/runbook.md && swift test --package-path Packages/SleeperKit --filter Scores`
 - **Next step:** Ejecutar el Verify, ver que falla, y reescribir el comentario de `ScoresClient.swift` con el valor real observado
+
+## FN-031 · Documentación: la frescura medida del lado de la app (2026-11-29)
+
+- **Type:** docs
+- **Priority:** P2
+- **Estimate:** 45 min
+- **Rubric / Spec:** `PROJECT.md` §Non-functional (Frescura: «log con timestamp de respuesta vs cambio de `points`») · medición con la grabación y los logs del domingo 2026-11-29
+- **Depends on:** FN-030
+- **Uses contract:** None
+- **Related:** FN-029
+- **Paths:** README.md, docs/runbook.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Runbook: sección «Frescura medida» con el **método** (la app y el grabador consultan el mismo `/matchups` con fases distintas, así que para cada cambio la publicación cae entre la última consulta que vio el valor viejo y la primera que vio el nuevo) y los **resultados**: 76 cambios comparables con sondeo de 60 s; retraso de la app desde que el cambio es visible en la API, cota superior mediana 35 s, p90 61 s y máximo 64 s, y cota inferior mediana 0 s, p90 9 s y máximo 15 s; ninguno por encima de 65 s
+  - La sección dice **qué mide y qué no**: mide el tiempo desde que el cambio es visible en la API de Sleeper hasta que la app lo ve; **no** mide el retraso entre la jugada real y los datos de Sleeper (haría falta un reloj externo) ni la animación del notch. Por eso los «hasta 2 minutos en el peor caso» siguen siendo teóricos en la parte de Sleeper
+  - Se explica por qué la app registró menos cambios que el grabador (78 frente a 83): con sondeo de 5 min varios cambios se juntan en una detección
+  - «Pendiente de verificar» cambia el punto de la frescura a lo que falta: medir el lado de Sleeper con una referencia externa. La fila «El marcador se atrasa» de la tabla de síntomas cita la medición
+  - README («Limitaciones conocidas»): el marcador llega como mucho unos 64 s después de que Sleeper publique el cambio (medido el 2026-11-29) y el retraso entre la jugada y los datos de Sleeper no se ha medido
+  - Cada cifra indica su origen y que el script de análisis **no está versionado** (vive fuera del repositorio, porque lee las preferencias de la app y la grabación sin anonimizar); no se inventa ninguna
+- **Verify:** `grep -q 'Frescura medida' docs/runbook.md && ! grep -q 'aún sin medir con marcas de tiempo' docs/runbook.md && ! grep -q 'aún sin medir en un domingo de partidos' README.md && ! grep -q 'podría servir, pero no se ha hecho' docs/runbook.md`
+- **Next step:** Ejecutar el Verify, ver que falla, y añadir la sección «Frescura medida» al runbook
