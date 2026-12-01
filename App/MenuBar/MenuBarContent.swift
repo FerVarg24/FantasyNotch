@@ -1,13 +1,17 @@
 import AppKit
+import SleeperKit
 import SwiftUI
 
-/// Contenido del menú de la barra: refrescar ahora, cambiar de liga, abrir al iniciar sesión y salir.
+/// Contenido del menú de la barra: refrescar ahora, cambiar de liga, avisos de puntos, abrir al iniciar sesión y salir.
 /// Las acciones que dependen del poller o de las ventanas las inyecta quien monta el menú (FN-011).
 struct MenuBarContent: View {
     let onRefresh: @MainActor () -> Void
     let onChangeLeague: @MainActor () -> Void
     let onQuit: @MainActor () -> Void
     @Bindable var launchAtLogin: LaunchAtLoginModel
+    /// Los interruptores viven en `UserDefaults` y se leen en cada evento, así que un cambio no pide reiniciar.
+    @AppStorage(AlertSettings.enabledKey) private var alertsEnabled = AlertSettings.defaultValue
+    @AppStorage(AlertSettings.includeRivalKey) private var alertsIncludeRival = AlertSettings.defaultValue
 
     init(
         onRefresh: @escaping @MainActor () -> Void,
@@ -26,6 +30,13 @@ struct MenuBarContent: View {
             .keyboardShortcut("r")
 
         Button("Cambiar de liga…", action: onChangeLeague)
+
+        Divider()
+
+        Toggle("Avisos de puntos", isOn: $alertsEnabled)
+        // «Incluir al rival» solo tiene efecto con los avisos activados.
+        Toggle("Incluir al rival", isOn: $alertsIncludeRival)
+            .disabled(!alertsEnabled)
 
         Toggle(
             "Abrir al iniciar sesión",
