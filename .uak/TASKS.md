@@ -509,7 +509,7 @@ Format rules (the CLI parses them):
 - **Verify:** `bash scripts/verify.sh`
 - **Next step:** Escribir un test que falle: `AlertSettings` con `UserDefaults` vacío da los dos valores en `true`
 
-## FN-027 · Formato del texto y tarjeta animada en el notch
+## FN-027 · Formato del texto y tarjeta animada en el notch (forma A: zonas junto al notch)
 
 - **Type:** feature
 - **Priority:** P0
@@ -517,14 +517,15 @@ Format rules (the CLI parses them):
 - **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Presentación, §Accesibilidad · ADR 0006 · `docs/DESIGN.md`
 - **Depends on:** FN-022, FN-025, FN-026
 - **Uses contract:** FN-025
-- **Related:** FN-028
+- **Related:** FN-028, FN-033
 - **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringAlertFormat.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertFormatTests.swift, App/Notch/ScoringAlertView.swift, App/Notch/CompactNotchView.swift, App/Notch/NotchModel.swift, App/Notch/NotchController.swift, App/Notch/NotchText.swift, App/Localizable.xcstrings
 - **Freeze-Allowed:** no
 - **Acceptance:**
   - `ScoringAlertFormat` da `+6.4` y `−2.0` (signo menos real, un decimal, sin `-0.0`) y el apellido del jugador (sin sufijos `Jr.`, `Sr.`, `II`, `III`; las defensas por su código); se prueba con nombres reales de los fixtures
-  - La tarjeta usa la **forma que decida el ADR 0006** y muestra el avatar del equipo que anotó y `+6.4 <apellido>`; verde si favorece al usuario y rojo si favorece al rival, siempre con signo y avatar para que el color no sea la única señal
-  - Aparece, se reemplaza y desaparece con una animación de resorte suave al estilo de macOS, sin tirones; con «Reducir movimiento» se cambia sin deslizar ni rebotar
+  - La tarjeta implementa la **forma A** del ADR 0006 (las dos zonas del compacto cambian de contenido y crecen hacia los lados; la zona derecha se limita a unos 120–160 pt y trunca el apellido, porque el espacio libre cambia con cada Mac) y muestra el avatar del equipo que anotó y `+6.4 <apellido>`; verde si favorece al usuario y rojo si favorece al rival, siempre con signo y avatar para que el color no sea la única señal
+  - Aparece, se reemplaza y desaparece con una animación de resorte suave al estilo de macOS, sin tirones; con «Reducir movimiento» se cambia sin deslizar ni rebotar. La librería anima el ancho de las zonas con `.smooth` sin consultar ese ajuste, así que la tarjeta apaga sus propias animaciones y se vuelve a comprobar
   - Etiqueta de VoiceOver por tarjeta, contraste ≥ 4.5:1 sobre el negro del notch, textos en `Localizable.xcstrings` en es y en
+  - Foco: en el spike FN-022, tras hacer clic en la tarjeta de A el panel pasó a ser ventana clave en 2 de 140 comprobaciones. Se vuelve a probar con una escritura real en otra app y, si se confirma, se evita que la tarjeta reciba el clic (el hover ya la descarta) o que el panel sea ventana clave
   - Previews con `MockSleeperAPI` tras `canImport(SleeperKitMocks)`. La prueba en un Mac con notch queda documentada en el PR, sin afirmar lo que no se vio
 - **Verify:** `bash scripts/verify.sh`
 - **Next step:** Escribir un test que falle: `ScoringAlertFormat` da `+6.4` para 6.4 y `−2.0` para −2.0
@@ -535,8 +536,8 @@ Format rules (the CLI parses them):
 - **Priority:** P0
 - **Estimate:** 6 h
 - **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` (todos los criterios de Presentación y Control) · plan §Design
-- **Depends on:** FN-027
-- **Uses contract:** FN-024, FN-025, FN-026, FN-027
+- **Depends on:** FN-027, FN-032, FN-033
+- **Uses contract:** FN-024, FN-025, FN-026, FN-027, FN-032, FN-033
 - **Related:** FN-029
 - **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringAlertPresenter.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertPresenterTests.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertsPipelineTests.swift, App/AppModel/AppModel.swift, App/MenuBar/MenuBarScoreTitle.swift, App/Notch/NotchController.swift
 - **Freeze-Allowed:** no
@@ -545,6 +546,8 @@ Format rules (the CLI parses them):
   - Prueba de extremo a extremo en SleeperKit: la secuencia real de fixtures → detector → cola → presentador con reloj falso produce las tarjetas esperadas, y **al arrancar, al cambiar de liga y tras un hueco de más de 10 minutos no sale ningún aviso**
   - `AppModel` alimenta el detector con el `leagueId` configurado, lo reinicia al cambiar de liga y pasa los eventos al presentador; el texto sale en el notch con notch y en el título de la barra de menús sin notch (3 s por tarjeta)
   - Con VoiceOver activo cada tarjeta se anuncia una vez con baja prioridad («Jalen Hurts, más 6.4 puntos»)
+  - El controlador y el presentador usan la forma elegida en `AlertSettings.form` (A: zonas; B: píldora), leída en cada tarjeta y por tanto sin reiniciar
+  - Foco, con las dos formas: se comprueba con una escritura real en otra app que un clic en la tarjeta no cambia la app activa ni interrumpe lo que se escribe; si ocurre, se corrige o se declara
   - Un `Logger` de la categoría `alerts` solo con contadores; ningún nombre en los logs
   - Prueba manual documentada en el PR con datos reales (la grabación reproducida o un partido en vivo), sin afirmar lo que no se vio
 - **Verify:** `bash scripts/verify.sh`
@@ -562,7 +565,7 @@ Format rules (the CLI parses them):
 - **Paths:** README.md, CHANGELOG.md, docs/runbook.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
-  - README: qué hacen los avisos de puntos, que llegan con el retraso del marcador (60–120 s) y que no dicen qué jugada fue; cómo apagarlos desde el menú
+  - README: qué hacen los avisos de puntos, que llegan con el retraso del marcador (60–120 s) y que no dicen qué jugada fue; cómo apagarlos y elegir la forma (zonas o píldora) desde el menú
   - CHANGELOG con la entrada de la versión que los incluya (`0.2.0`, sin fecha hasta publicarla) y el cambio del principio 5 de `PROJECT.md`
   - Runbook: tabla de síntomas con «no salen avisos» (interruptor apagado, primera consulta tras arrancar o despertar sin línea base, hueco de más de 10 minutos) y cómo ver los contadores con `log stream` de la categoría `alerts`
   - Sin captura del aviso no se inventa: se anota como pendiente del humano si no existe
@@ -609,3 +612,43 @@ Format rules (the CLI parses them):
   - Cada cifra indica su origen y que el script de análisis **no está versionado** (vive fuera del repositorio, porque lee las preferencias de la app y la grabación sin anonimizar); no se inventa ninguna
 - **Verify:** `grep -q 'Frescura medida' docs/runbook.md && ! grep -q 'aún sin medir con marcas de tiempo' docs/runbook.md && ! grep -q 'aún sin medir en un domingo de partidos' README.md && ! grep -q 'podría servir, pero no se ha hecho' docs/runbook.md`
 - **Next step:** Ejecutar el Verify, ver que falla, y añadir la sección «Frescura medida» al runbook
+
+## FN-032 · Ajuste «Forma del aviso»: clave y selector en el menú
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Control · ADR 0006
+- **Depends on:** FN-026
+- **Uses contract:** FN-026
+- **Related:** FN-027, FN-028, FN-033
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/AlertSettings.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/AlertSettingsTests.swift, App/MenuBar/MenuBarContent.swift, App/Localizable.xcstrings
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `AlertForm` con dos casos, `zones` (forma A) y `pill` (forma B), con valor de texto estable; `AlertSettings.formKey` es `scoringAlertForm` y `AlertSettings.form(in:)` devuelve `zones` cuando no hay nada guardado **o hay un valor desconocido**: nunca cae a `pill` ni a apagado. Se prueba con una suite de `UserDefaults` temporal; no se tocan `settingsVersion` ni las dos claves de FN-026
+  - El valor por defecto vive en un solo lugar (`AlertForm.default`). Es A por propuesta del agente en el ADR 0006, **pendiente de que el humano la confirme**; si cambia, es un cambio de una línea
+  - El menú ofrece el selector «Forma del aviso» con «Zonas» y «Píldora», enlazado con `@AppStorage` a esa clave dentro de `MenuBarContent`, deshabilitado mientras «Avisos de puntos» está apagado; sin tocar `FantasyNotchApp.swift`
+  - Los textos están en `Localizable.xcstrings` en español y en inglés, ambos traducidos
+  - Cambiar la forma se aplica en la siguiente tarjeta sin reiniciar (se lee en cada tarjeta, sin caché)
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: `AlertSettings.form` con `UserDefaults` vacío da `.zones`
+
+## FN-033 · Tarjeta forma B: píldora bajo el notch
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/002-scoring-alerts/spec.md` §Presentación, §Accesibilidad · ADR 0006 · `docs/spikes/005-scoring-alert-form.md`
+- **Depends on:** FN-027, FN-032
+- **Uses contract:** FN-025, FN-032
+- **Related:** FN-028
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Alerts/ScoringAlertExpansion.swift, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/ScoringAlertExpansionTests.swift, App/Notch/ScoringAlertPillView.swift, App/Notch/NotchController.swift, App/Notch/NotchModel.swift, App/Localizable.xcstrings
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Lógica pura `ScoringAlertExpansion` en SleeperKit que distingue «expandido por aviso» de «expandido por hover o clic», para no colapsar ni descartar mal; `NotchPresentationMachine` no cambia. Pruebas: un hover durante una tarjeta de B descarta la cola y deja la vista expandida real; al acabar la última tarjeta vuelve a compacto solo si lo abrió el aviso; si el usuario ya había expandido, el aviso no lo cierra ni lo reemplaza
+  - La píldora es el estado `expanded` con contenido pequeño (el avatar del equipo que anotó y `+6.4 <apellido>`, con los mismos colores y señales que A); usa el mismo `ScoringAlertCard` y 3 s por tarjeta. Aparece con un retraso de unos 0,43 s (la animación de la librería), que se acepta y se documenta
+  - Animación `.smooth`; con «Reducir movimiento» se cambia sin deslizar ni rebotar (la librería no consulta el ajuste, así que se apagan las animaciones propias); etiqueta de VoiceOver por tarjeta, contraste ≥ 4.5:1 y textos en es y en
+  - En un Mac con notch se mide lo que el spike dejó sin medir: el alto de la píldora y la franja de menos de 70 pt bajo ella; lo que no se pueda medir se declara
+  - Si con un solo estado `expanded` no se consigue sin romper la vista grande, se documenta y se reconsidera la píldora propia (alternativa del ADR 0006) en vez de forzarla
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: con una tarjeta de B en pantalla, un hover la descarta y deja la vista expandida real

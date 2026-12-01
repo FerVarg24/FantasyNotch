@@ -11,7 +11,7 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 - Si varios anotaron entre consultas, un **carrusel automático**.
 - Los avisos van **antes** que varias ligas.
 - **Vistosos, no discretos:** el aviso debe llamar la atención con **animaciones bonitas y placenteras de ver, al estilo de Apple/macOS** (resortes suaves, transiciones fluidas). **Sin sonido ni vibración por ahora.** El principio 5 de `PROJECT.md` («Discreta») no refleja esa intención y se corrige por PR (preparado a petición del humano).
-- **Explorar primero la idea del compacto** (las dos zonas junto al notch cambian de contenido), comparándola en un Mac con notch con una píldora que baja del notch; la forma final la decide esa prueba (spike).
+- **La forma del aviso (2026-11-30, ADR 0006):** el humano decidió ofrecer **las dos formas**, a elección de cada persona en el menú: **A)** las dos zonas junto al notch cambian de contenido y crecen hacia los lados, y **B)** una píldora que baja del notch. Por defecto **A**: es una propuesta del agente en el ADR, que el humano confirma al mergear.
 - **Datos reales:** se graban el domingo 2026-11-29 con la liga de prueba.
 
 ## Stories
@@ -30,7 +30,7 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 - Each event shall carry `leagueId`, `week`, side (mine or rival), `playerId`, name, position, the signed difference and the observation time.
 
 **Presentación**
-- When there are events and the notch is compact, the system shall show them as cards that draw attention: the avatar of the team that scored and `+6.4 <apellido>`. The form is decided by the spike, between **A)** the two compact zones changing content and growing sideways, and **B)** a short pill dropping below the notch (the expanded state with small content). Either way, a card shall never take focus or block clicks to other apps.
+- When there are events and the notch is compact, the system shall show them as cards that draw attention: the avatar of the team that scored and `+6.4 <apellido>`, in the form the user chose: **A)** the two compact zones changing content and growing sideways (the default), or **B)** a short pill dropping below the notch (the expanded state with small content). Either way, a card shall never block clicks to other apps and, after a click on it, the active app shall not change.
 - The card colour shall be green when the change favours me (my player gains or the rival's loses) and red when it favours the rival; the sign and the avatar shall always be present, so colour is never the only signal.
 - When there are several events, the system shall order them by absolute difference, largest first, show each card for 3 s and advance automatically, then return to the score.
 - If there are more than 4 events from one poll, the system shall show the first 4 and a final card «+N más».
@@ -44,6 +44,7 @@ El notch muestra el total (`116.6 – 95.3`) y, al expandirlo, cada titular con 
 **Control**
 - The menu shall offer «Avisos de puntos» (on by default) and «Incluir al rival» (on by default); both persist locally and apply without restarting.
 - While «Avisos de puntos» is off, the system shall show no cards.
+- The menu shall offer «Forma del aviso» with «Zonas» (A) and «Píldora» (B), persisted locally; a change shall apply from the next card without restarting, and the control shall be disabled while «Avisos de puntos» is off.
 - Where VoiceOver is running, each card shall be announced once with low priority, for example «Jalen Hurts, más 6.4 puntos».
 
 ## Non-functional
@@ -69,7 +70,7 @@ Aprobadas con el spec el 2026-11-28: se toman las propuestas indicadas en cada u
 - [x] **Forma del aviso:** respondida por el humano (2026-11-28): explorar el compacto, y que sea vistoso. Queda abierta la comparación A (zonas compactas) frente a B (píldora bajo el notch). · answered by spike (nueva tarea)
 - [x] **Principio 5 de PROJECT.md («Discreta»):** respondida (2026-11-28): se reescribe conservando lo técnico (no robar el foco, no bloquear clics, caer a la barra de menús sin notch) y se aclara «notificaciones». El humano pidió que lo prepare un agente; el PR lo mergea él. · answered by fer
 - [x] **¿Qué significa «vistoso»?** Respondida (2026-11-28): animaciones bonitas y placenteras al estilo de Apple; sin sonido ni vibración por ahora. · answered by fer
-- [ ] **¿Se anima bien el cambio de ancho del compacto en DynamicNotchKit 1.1.0, y la píldora B cabe y se ve bien?** Sin verificar: es lo primero que probaría una tarea de spike en un Mac con notch, antes de construir nada. · answered by spike (nueva tarea)
+- [x] **¿Se anima bien el cambio de ancho del compacto en DynamicNotchKit 1.1.0, y la píldora B cabe y se ve bien?** Respondida por el spike FN-022 (ADR 0006): las dos formas animaron sin fotogramas tardíos (63 mediciones) y no bloquearon clics (13 clics llegaron a una ventana de debajo). Quedan sin medir el alto de la píldora, la franja bajo ella, un Mac sin notch y 120 Hz, y en 2 de 140 comprobaciones un clic en la tarjeta de A dejó al panel como ventana clave: FN-027 y FN-028 lo vuelven a probar. · answered by spike
 - [x] **Números propuestos** (0.1 de umbral, 10 min de hueco, 3 s por tarjeta, 4 por consulta, 8 en cola, 120 pt): son puntos de partida; se ajustan con datos reales. · answered by fer tras ver datos
 - [x] **Puntos negativos:** ¿mostrarlos? Propongo que sí, con «−». · answered by fer
 - [x] **Sin notch:** ¿texto en el título de la barra de menús por 3 s? Propongo que sí, por el principio 5. · answered by fer
