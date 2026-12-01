@@ -1,0 +1,62 @@
+{
+  "mine": 1,
+  "rival": 8,
+  "sequences": {
+    "live": [
+      {
+        "file": "matchups_rec_0001",
+        "t": 0
+      },
+      {
+        "file": "matchups_rec_0002",
+        "t": 60
+      },
+      {
+        "file": "matchups_rec_0003",
+        "t": 121
+      },
+      {
+        "file": "matchups_rec_0004",
+        "t": 301
+      },
+      {
+        "file": "matchups_rec_0005",
+        "t": 783
+      },
+      {
+        "file": "matchups_rec_0006",
+        "t": 1145
+      },
+      {
+        "file": "matchups_rec_0007",
+        "t": 1326
+      },
+      {
+        "file": "matchups_rec_0008",
+        "t": 1446
+      },
+      {
+        "file": "matchups_rec_0009",
+        "t": 1627
+      },
+      {
+        "file": "matchups_rec_0010",
+        "t": 1687
+      },
+      {
+        "file": "matchups_rec_0011",
+        "t": 1867
+      }
+    ],
+    "gap": [
+      {
+        "file": "matchups_rec_0012",
+        "t": 0
+      },
+      {
+        "file": "matchups_rec_0013",
+        "t": 3473
+      }
+    ]
+  }
+}
