@@ -29,5 +29,6 @@ Los nombres son únicos porque `.process("Fixtures")` aplana los directorios den
 ## Lo que no cubren
 
 - **Ningún cambio de alineación.** En toda la grabación no entra ni sale ningún titular de este matchup; esa regla del detector se prueba con datos sintéticos.
+- **`scores_rec_live.json` no pasa por el filtro de identificadores largos** de `RecordedFixturesTests`. Es un feed público de la NFL cuya consulta no lleva ningún dato del usuario, y trae a propósito números largos de otros proveedores (en esta muestra, 97 de 13 dígitos —marcas de tiempo en milisegundos—, 2 de 14 y 144 de 19), así que el filtro daría falsos positivos. Lo único que se comprueba de él es que decodifica y que contiene partidos `in_game`.
 - Un solo matchup, de una sola liga y de una sola semana.
 - Los valores de `t` son segundos relativos al primer archivo de cada secuencia, no marcas de tiempo absolutas.

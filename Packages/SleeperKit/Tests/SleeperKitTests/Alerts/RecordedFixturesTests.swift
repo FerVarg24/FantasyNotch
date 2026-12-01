@@ -4,7 +4,7 @@ import Testing
 @testable import SleeperKit
 @testable import SleeperKitMocks
 
-/// Respuestas reales y consecutivas de `/matchups` grabadas el 2026-11-29 (ver `Fixtures/recorded/README.md`).
+/// Respuestas reales y consecutivas de `/matchups` grabadas el 2026-11-29 (ver `Fixtures/recorded/README_recorded.md`).
 /// Son la base de las pruebas del detector de avisos de puntos.
 @Suite("Fixtures grabados de /matchups")
 struct RecordedFixturesTests {
@@ -73,6 +73,10 @@ struct RecordedFixturesTests {
         }
     }
 
+    /// Solo escanea los `matchups_rec_*`. **`scores_rec_live.json` queda fuera a propósito:** es un feed público de la
+    /// NFL cuya consulta (`/scores/nfl/regular/{season}/{week}`) no lleva ningún dato del usuario, y trae números
+    /// largos legítimos de otros proveedores (marcas de tiempo en milisegundos de 13 dígitos e identificadores de 19),
+    /// así que este filtro daría falsos positivos.
     @Test("Ningún número ni texto parece un identificador de usuario o de liga (12 dígitos o más)")
     func noLongIdentifiers() throws {
         let longDigits = try Regex(#"\d{12,}"#)
