@@ -438,6 +438,7 @@ Format rules (the CLI parses them):
 - **Depends on:** None
 - **Uses contract:** None
 - **Related:** FN-024
+- **Follow-up of:** FN-002
 - **Paths:** Packages/SleeperKit/Sources/SleeperKitMocks/Fixtures/recorded/, Packages/SleeperKit/Tests/SleeperKitTests/Alerts/RecordedFixturesTests.swift
 - **Freeze-Allowed:** no
 - **Acceptance:**
