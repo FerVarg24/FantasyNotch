@@ -66,4 +66,27 @@ enum NotchText {
     private static func withStaleSuffix(_ text: String, _ snapshot: MatchupSnapshot) -> String {
         snapshot.isStale ? String(localized: "\(text), desactualizado") : text
     }
+
+    // MARK: - Avisos de puntos
+
+    /// `+2 más`, la tarjeta final cuando hay más avisos de los que caben.
+    static func more(_ count: Int) -> String { String(localized: "+\(count) más") }
+
+    /// Etiqueta de VoiceOver de una tarjeta: «Alex Rivera, más 6.4 puntos». Dice lo mismo que el color: nombre
+    /// completo, más o menos, y «Rival» cuando el cambio es del rival. (El anuncio con baja prioridad es de FN-028.)
+    static func alertLabel(for card: ScoringAlertCard) -> String {
+        switch card {
+        case .more(let count):
+            return String(localized: "\(count) anotaciones más")
+        case .event(let event):
+            let points = ScoreDisplay.points(abs(event.delta))
+            let name = event.name.trimmingCharacters(in: .whitespaces).isEmpty ? event.playerId : event.name
+            switch (event.side, event.delta >= 0) {
+            case (.mine, true): return String(localized: "\(name), más \(points) puntos")
+            case (.mine, false): return String(localized: "\(name), menos \(points) puntos")
+            case (.rival, true): return String(localized: "Rival: \(name), más \(points) puntos")
+            case (.rival, false): return String(localized: "Rival: \(name), menos \(points) puntos")
+            }
+        }
+    }
 }

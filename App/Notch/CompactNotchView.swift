@@ -1,18 +1,31 @@
 import SleeperKit
 import SwiftUI
 
-/// Zona izquierda del notch: avatar de mi equipo.
+/// Transición de las tarjetas de aviso: con «Reducir movimiento», un fundido y nada más.
+@MainActor
+private func alertTransition(_ model: NotchModel) -> AnyTransition {
+    model.reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity)
+}
+
+/// Zona izquierda del notch: avatar de mi equipo o, durante un aviso, el del equipo que anotó.
 struct CompactLeadingView: View {
     let model: NotchModel
     /// `true` si se pidió por hover, `false` por clic.
     let onExpand: (_ viaHover: Bool) -> Void
 
     var body: some View {
-        TeamAvatarView(url: model.snapshot?.me.avatarURL)
-            .padding(.horizontal, 4)
-            .contentShape(Rectangle())
-            .onHover { if $0 { onExpand(true) } }
-            .onTapGesture { onExpand(false) }
+        Group {
+            if let card = model.alert {
+                ScoringAlertLeadingView(card: card, snapshot: model.snapshot)
+                    .transition(alertTransition(model))
+            } else {
+                TeamAvatarView(url: model.snapshot?.me.avatarURL)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .contentShape(Rectangle())
+        .onHover { if $0 { onExpand(true) } }
+        .onTapGesture { onExpand(false) }
     }
 }
 
@@ -24,7 +37,12 @@ struct CompactTrailingView: View {
 
     var body: some View {
         Group {
-            if let snapshot = model.snapshot {
+            if let card = model.alert {
+                ScoringAlertTrailingView(card: card)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(NotchText.alertLabel(for: card))
+                    .transition(alertTransition(model))
+            } else if let snapshot = model.snapshot {
                 HStack(spacing: 3) {
                     // El color gris no es la única señal de datos viejos (DESIGN.md §Colores).
                     if snapshot.isStale { Image(systemName: "wifi.slash") }
@@ -40,7 +58,7 @@ struct CompactTrailingView: View {
         }
         .font(.caption.weight(.semibold).monospacedDigit())
         .lineLimit(1)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, model.alert == nil ? 4 : 0)
         .contentShape(Rectangle())
         .onHover { if $0 { onExpand(true) } }
         .onTapGesture { onExpand(false) }

@@ -52,6 +52,98 @@
         }
       }
     },
+    "%@, menos %@ puntos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, minus %2$@ points"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, menos %2$@ puntos"
+          }
+        }
+      }
+    },
+    "%@, más %@ puntos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, plus %2$@ points"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, más %2$@ puntos"
+          }
+        }
+      }
+    },
+    "%lld anotaciones más": {
+      "extractionState": "manual",
+      "localizations": {
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld anotación más"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld anotaciones más"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more score"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld more scores"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "+%lld más": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld más"
+          }
+        }
+      }
+    },
     "Abrir al iniciar sesión": {
       "extractionState": "manual",
       "localizations": {
@@ -490,6 +582,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refrescar ahora"
+          }
+        }
+      }
+    },
+    "Rival: %@, menos %@ puntos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opponent: %1$@, minus %2$@ points"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rival: %1$@, menos %2$@ puntos"
+          }
+        }
+      }
+    },
+    "Rival: %@, más %@ puntos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opponent: %1$@, plus %2$@ points"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rival: %1$@, más %2$@ puntos"
           }
         }
       }
