@@ -12,6 +12,8 @@ struct MenuBarContent: View {
     /// Los interruptores viven en `UserDefaults` y se leen en cada evento, así que un cambio no pide reiniciar.
     @AppStorage(AlertSettings.enabledKey) private var alertsEnabled = AlertSettings.defaultValue
     @AppStorage(AlertSettings.includeRivalKey) private var alertsIncludeRival = AlertSettings.defaultValue
+    /// Un valor guardado que no se reconoce lo lee `@AppStorage` como `AlertForm.default`, igual que `AlertSettings.form`.
+    @AppStorage(AlertSettings.formKey) private var alertForm = AlertForm.default
 
     init(
         onRefresh: @escaping @MainActor () -> Void,
@@ -37,6 +39,11 @@ struct MenuBarContent: View {
         // «Incluir al rival» solo tiene efecto con los avisos activados.
         Toggle("Incluir al rival", isOn: $alertsIncludeRival)
             .disabled(!alertsEnabled)
+        Picker("Forma del aviso", selection: $alertForm) {
+            Text("Zonas").tag(AlertForm.zones)
+            Text("Píldora").tag(AlertForm.pill)
+        }
+        .disabled(!alertsEnabled)
 
         Toggle(
             "Abrir al iniciar sesión",

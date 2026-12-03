@@ -290,6 +290,23 @@
         }
       }
     },
+    "Forma del aviso": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alert style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forma del aviso"
+          }
+        }
+      }
+    },
     "ID de liga": {
       "extractionState": "manual",
       "localizations": {
@@ -439,6 +456,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pendiente"
+          }
+        }
+      }
+    },
+    "Píldora": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Píldora"
           }
         }
       }
@@ -609,6 +643,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vas perdiendo %@ a %@"
+          }
+        }
+      }
+    },
+    "Zonas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zones"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonas"
           }
         }
       }

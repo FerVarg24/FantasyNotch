@@ -88,4 +88,61 @@ struct AlertSettingsTests {
             #expect(defaults.object(forKey: SettingsKeys.settingsVersion) == nil)
         }
     }
+
+    // MARK: - Forma del aviso (ADR 0006)
+
+    @Test("Con UserDefaults vacío la forma es zonas (A)")
+    func formDefaultsToZones() throws {
+        try withDefaults { defaults in
+            #expect(AlertSettings.form(in: defaults) == .zones)
+            #expect(AlertForm.default == .zones)
+        }
+    }
+
+    @Test("La clave y los valores de texto son estables")
+    func formKeyAndRawValuesAreStable() {
+        #expect(AlertSettings.formKey == "scoringAlertForm")
+        #expect(AlertForm.zones.rawValue == "zones")
+        #expect(AlertForm.pill.rawValue == "pill")
+        #expect(Set(AlertForm.allCases) == [.zones, .pill])
+    }
+
+    @Test("Un valor guardado se lee de vuelta, y cambiarlo se aplica en la siguiente lectura, sin caché")
+    func formChangesApplyOnNextRead() throws {
+        try withDefaults { defaults in
+            defaults.set(AlertForm.pill.rawValue, forKey: AlertSettings.formKey)
+            #expect(AlertSettings.form(in: defaults) == .pill)
+            defaults.set(AlertForm.zones.rawValue, forKey: AlertSettings.formKey)
+            #expect(AlertSettings.form(in: defaults) == .zones)
+        }
+    }
+
+    @Test("Un valor desconocido o de otro tipo cae a zonas: nunca a píldora ni a apagado")
+    func unknownFormFallsBackToZones() throws {
+        try withDefaults { defaults in
+            defaults.set("banner", forKey: AlertSettings.formKey)
+            #expect(AlertSettings.form(in: defaults) == .zones)
+            defaults.set("", forKey: AlertSettings.formKey)
+            #expect(AlertSettings.form(in: defaults) == .zones)
+            defaults.set(7, forKey: AlertSettings.formKey)
+            #expect(AlertSettings.form(in: defaults) == .zones)
+            defaults.set(["pill"], forKey: AlertSettings.formKey)
+            #expect(AlertSettings.form(in: defaults) == .zones)
+            #expect(AlertSettings.isEnabled(in: defaults))
+        }
+    }
+
+    @Test("La clave de la forma es distinta de las demás y leerla no escribe ni toca settingsVersion")
+    func formKeyIsIndependentAndReadingDoesNotWrite() throws {
+        let others = [
+            AlertSettings.enabledKey, AlertSettings.includeRivalKey, SettingsKeys.userId, SettingsKeys.username,
+            SettingsKeys.leagueId, SettingsKeys.settingsVersion,
+        ]
+        #expect(!others.contains(AlertSettings.formKey))
+        try withDefaults { defaults in
+            _ = AlertSettings.form(in: defaults)
+            #expect(defaults.object(forKey: AlertSettings.formKey) == nil)
+            #expect(defaults.object(forKey: SettingsKeys.settingsVersion) == nil)
+        }
+    }
 }
