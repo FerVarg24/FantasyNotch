@@ -14,10 +14,12 @@ enum ScoringAlertMetrics {
     /// Ancho del texto de una tarjeta: el ideal si cabe, el tope si no. Se mide con la misma fuente de la vista y se
     /// fija con `.frame(width:)`, porque `NotchView` envuelve el compacto en `.fixedSize()` y un `maxWidth` no
     /// trunca: dejaría el texto desbordado en vez de acabar en «…».
-    static func textWidth(_ text: String) -> CGFloat {
+    static func textWidth(_ text: String) -> CGFloat { min(idealTextWidth(text), maxTextWidth) }
+
+    /// Ancho que ocuparía el texto sin tope. Si supera `maxTextWidth`, la tarjeta lo trunca con «…».
+    static func idealTextWidth(_ text: String) -> CGFloat {
         let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .bold)
-        let ideal = ceil(NSAttributedString(string: text, attributes: [.font: font]).size().width) + 2
-        return min(ideal, maxTextWidth)
+        return ceil(NSAttributedString(string: text, attributes: [.font: font]).size().width) + 2
     }
 }
 
