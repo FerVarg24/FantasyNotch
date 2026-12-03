@@ -1,17 +1,16 @@
 # STATE
 
 Phase: execution
-Updated: 1796261602
+Updated: 1796261625
 AVAILABLE: FN-027 FN-028 FN-029 FN-031 FN-032 FN-033 
 CLAIMED: -
 BLOCKED: -
-REVIEW: FN-022 FN-026 
-INTEGRATED: (25; last 12) ... FN-014 FN-015 FN-016 FN-017 FN-018 FN-019 FN-020 FN-021 FN-023 FN-024 FN-025 FN-030 
+REVIEW: FN-022 
+INTEGRATED: (26; last 12) ... FN-015 FN-016 FN-017 FN-018 FN-019 FN-020 FN-021 FN-023 FN-024 FN-025 FN-026 FN-030 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
 FN-022 | REVIEW | fervarg24-2 | until 1796183311
-FN-026 | REVIEW | fervarg24-1 | until 1796348002
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
