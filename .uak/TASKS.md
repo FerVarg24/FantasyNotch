@@ -652,3 +652,21 @@ Format rules (the CLI parses them):
   - Si con un solo estado `expanded` no se consigue sin romper la vista grande, se documenta y se reconsidera la píldora propia (alternativa del ADR 0006) en vez de forzarla
 - **Verify:** `bash scripts/verify.sh`
 - **Next step:** Escribir un test que falle: con una tarjeta de B en pantalla, un hover la descarta y deja la vista expandida real
+
+## FN-034 · Documentación: lista de comprobación manual en un Mac con notch (foco y medidas pendientes)
+
+- **Type:** docs
+- **Priority:** P1
+- **Estimate:** 1 h
+- **Rubric / Spec:** `docs/spikes/005-scoring-alert-form.md` §Lo que no se pudo medir · ADR 0006
+- **Depends on:** FN-022
+- **Uses contract:** None
+- **Related:** FN-027, FN-033
+- **Paths:** docs/manual-checks-notch.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `docs/manual-checks-notch.md` reúne, en una sola lista que se puede seguir sin abrir el spike, lo que quedó sin medir: el foco tras un clic en la tarjeta de A **con una escritura real en otra app** (el spike solo tiene 2 de 140 comprobaciones de ventana clave y no midió si el teclado se desvía), el alto de la píldora de B, la franja de menos de 70 pt bajo ella, los clics sobre la propia tarjeta o píldora y el lado izquierdo con los menús de una app con muchos menús
+  - Cada punto dice qué hacer, qué mirar, cómo registrar el resultado (número, «pasa» o «falla») y qué tarea lo consume (FN-027 o FN-033); ninguna casilla viene rellena ni se afirma un resultado que nadie ha visto
+  - Cita el spike por sección y no repite sus datos
+- **Verify:** `test -s docs/manual-checks-notch.md && grep -q 'FN-027' docs/manual-checks-notch.md && grep -q 'FN-033' docs/manual-checks-notch.md`
+- **Next step:** Leer `docs/spikes/005-scoring-alert-form.md` §Lo que no se pudo medir y escribir un punto por cada cosa sin medir
