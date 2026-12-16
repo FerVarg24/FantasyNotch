@@ -131,12 +131,23 @@ final class NotchController {
             let notch = self.makeNotchIfNeeded()
             let screen = self.screen()
             notch.transitionConfiguration = Self.transitionConfiguration()
+            Self.keepFocusInOtherApps(notch)
             switch target {
             case .compact: await notch.compact(on: screen)
             case .expanded: await notch.expand(on: screen)
             case .hidden: await notch.hide()
             }
+            // `compact()` y `expand()` crean la ventana si no existía (tras un `hide()` se destruye): se reaplica.
+            Self.keepFocusInOtherApps(notch)
         }
+    }
+
+    /// El panel de DynamicNotchKit declara `canBecomeKey = true`: con el valor por defecto, un clic en el notch lo
+    /// vuelve ventana clave y activa la app, y lo que la persona escriba después en otra app llega aquí y se pierde
+    /// (medido en FN-027: 3 de 3 teclas desviadas; con `becomesKeyOnlyIfNeeded`, 0 y 10 de 10 clics sin activar la
+    /// app). El panel solo pasa a ser clave si una vista lo necesita, y el notch no tiene campos de texto.
+    private static func keepFocusInOtherApps(_ notch: DynamicNotch<AnyView, AnyView, AnyView>) {
+        (notch.windowController?.window as? NSPanel)?.becomesKeyOnlyIfNeeded = true
     }
 
     /// Con «Reducir movimiento» las transiciones son instantáneas (DESIGN.md §Accesibilidad). Se lee en cada
