@@ -112,6 +112,9 @@ final class NotchController {
     }
 
     private func hoverChanged(_ inside: Bool) {
+        // Todo clic va precedido de un hover: si la librería recreó el panel fuera de `move()` (cambio de pantallas,
+        // riesgo 1 del spike FN-004), el panel nuevo recupera aquí la política de foco antes de recibir el clic.
+        if inside, let notch { Self.keepFocusInOtherApps(notch) }
         collapseTask?.cancel()
         guard machine.shouldCollapseOnHoverChange(inside: inside) else { return }
         // Pequeña espera para no cerrar si el puntero solo cruza un borde.
