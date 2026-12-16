@@ -46,3 +46,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1796262216 | FN-032 | Valor desconocido o de otro tipo cae a zones; Picker con @AppStorage(AlertForm) sin tocar FantasyNotchApp | Why: ADR 0006: nunca caer a pill ni apagado
 - 1796524402 | deadline lease/FN-027/1796278050 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797445216 | FN-027 | Arreglo de foco becomesKeyOnlyIfNeeded en move() y hover (corrige tambien FN-009); guarda de puntero quieto; tope 140 pt con frame(width:) | Why: foco medido en el arnes: sin arreglo el teclado se desvia; zona que crece bajo puntero quieto descarta la tarjeta
+- 1797446085 | FN-034 | El foco de A se anota como medido en PR #58 con conductor desechable; la lista pide repetirlo con la app real y con B | Why: FN-027 ya midio parte; no repetir como sin medir
