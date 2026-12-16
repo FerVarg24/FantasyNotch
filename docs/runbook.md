@@ -115,7 +115,7 @@ Un domingo, con la misma build de Debug y la liga de prueba, y con una grabació
 | Valores de `status` de un partido | `pre_game`, `in_game` (con `metadata.is_in_progress: true`) y `complete` | grabación de `scores` |
 | Paso a modo en vivo | La app consultó cada 5 min («día de juego») hasta las 12:06:13 y desde entonces cada 60–64 s; el primer `in_game` se vio en la grabación a las 12:04 | log y grabación |
 | Consultas durante los partidos | `scores` y `/matchups` a la vez, con 60–64 s entre rondas y sin huecos de backoff | log |
-| Cambios de puntos de mi matchup | La app registró 34 eventos `points changed` entre las 12:06 y las 14:14 | log |
+| Cambios de puntos de mi matchup | La app registró 34 eventos `points changed` entre las 12:06 y las 14:14 (recuento parcial, al revisar la grabación a esa hora; el total de la jornada está en «Frescura medida») | log |
 | Marcador, punto que pulsa y «Reducir movimiento» con partidos en juego | «Todo en el notch se ve bien» | humano (reporte general, sin detalle por prueba) |
 
 ### Frescura medida (2026-11-29)
@@ -138,7 +138,7 @@ Ninguno superó los 65 s.
 
 **Qué mide y qué no.** Mide el tiempo desde que el cambio es visible en la API de Sleeper hasta que la app lo ve. **No** mide el retraso entre la jugada real y los datos de Sleeper (haría falta un reloj externo) ni la animación del notch. Por eso los «hasta 2 minutos en el peor caso» siguen siendo teóricos en la parte de Sleeper.
 
-**Por qué la app registró menos cambios que el grabador (78 frente a 83).** Con sondeo de 5 min (antes de pasar a en vivo) varios cambios se juntan en una sola detección.
+**Por qué la app registró menos cambios que el grabador (78 frente a 83).** Ambas cifras cuentan cambios de `points` de mi matchup en el análisis completo de la grabación, no en la ventana parcial de las 12:06 a las 14:14 de la tabla anterior (34 eventos, recuento hecho a esa hora con la grabación aún en curso), por eso no se contradicen. Con sondeo de 5 min (antes de pasar a en vivo) varios cambios se juntan en una sola detección. De los 78 de la app, 76 son comparables con el grabador; no se anotó por qué los otros 2 no lo son. El tope de unos 64 s equivale a un ciclo de sondeo de 60 s de la app; no incluye la caché de 60 s de `/matchups` en Sleeper ([spike 003](spikes/003-sleeper-live-data.md)), porque se mide desde que el cambio ya es visible en la API. Esa caché es la parte del peor caso teórico de 2 min que aquí no se midió.
 
 **Origen de las cifras.** Salen de la grabación y de los logs de la app del 2026-11-29. El script de análisis **no está versionado**: vive fuera del repositorio porque lee las preferencias de la app y la grabación sin anonimizar. Las cifras no se pueden regenerar desde el repositorio.
 
