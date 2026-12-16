@@ -11,6 +11,8 @@ import SwiftUI
 /// - La librería no expande por hover/clic: las vistas llaman a `expand()` y al salir el puntero se
 ///   vuelve a compacto.
 /// - Sin notch `compact()` no muestra nada (fallback en la barra de menús: FN-011).
+/// - Avisos de puntos (forma A, ADR 0006): `showAlert(_:)` cambia las zonas compactas por una tarjeta y
+///   `clearAlert()` las devuelve al marcador. Quién decide qué tarjeta y cuándo es el presentador (FN-028).
 @MainActor
 final class NotchController {
     var presentation: NotchPresentation { machine.presentation }
@@ -23,6 +25,15 @@ final class NotchController {
     private var collapseTask: Task<Void, Never>?
     private var transition: Task<Void, Never>?
     private var hoverObserver: AnyCancellable?
+    /// Posición del puntero cuando salió la tarjeta, para no tomar como hover el crecimiento de la zona bajo un
+    /// puntero quieto (la zona derecha pasa de ~67 a ~140 pt).
+    private var pointerWhenAlertShown: NSPoint?
+
+    /// Se llama tras cada cambio de presentación (mostrar, expandir, colapsar, cerrar). El presentador de avisos
+    /// (FN-028) lo usa para saber que el usuario expandió y descartar la cola.
+    var onPresentationChange: ((NotchPresentation) -> Void)?
+
+    var isShowingAlert: Bool { model.alert != nil }
 
     init(screen: @escaping @MainActor () -> NSScreen = { NSScreen.screens[0] }) {
         self.screen = screen
@@ -31,8 +42,33 @@ final class NotchController {
     /// Muestra el snapshot en compacto o, si ya está visible, solo actualiza los valores.
     func show(_ snapshot: MatchupSnapshot) {
         model.snapshot = snapshot
-        if let target = machine.show() { move(to: target) }
+        if let target = machine.show() {
+            move(to: target)
+            onPresentationChange?(target)
+        }
     }
+
+    /// Cambia las zonas compactas por la tarjeta. No hace nada, y devuelve `false`, si el notch no está en
+    /// compacto: con la vista expandida abierta no se muestra ninguna tarjeta (spec 002).
+    @discardableResult
+    func showAlert(_ card: ScoringAlertCard) -> Bool {
+        guard machine.presentation == .compact else { return false }
+        model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        pointerWhenAlertShown = NSEvent.mouseLocation
+        withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.alert = card }
+        return true
+    }
+
+    /// Devuelve las zonas al marcador.
+    func clearAlert() {
+        guard model.alert != nil else { return }
+        withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.alert = nil }
+    }
+
+    /// Resorte suave al estilo de macOS (`.smooth`, elegido en el spike FN-022). Con «Reducir movimiento» no hay
+    /// animación propia: la tarjeta cambia con un fundido. La librería sigue animando el ancho de las zonas por su
+    /// cuenta (`NotchView.swift:76`) y no consulta ese ajuste.
+    private static func alertAnimation(reduceMotion: Bool) -> Animation? { reduceMotion ? nil : .smooth }
 
     /// Consume el flujo del poller hasta que se cancele la tarea o termine el stream.
     func run(_ snapshots: AsyncStream<MatchupSnapshot>) async {
@@ -41,21 +77,44 @@ final class NotchController {
 
     /// El clic siempre expande; el hover se ignora justo después de colapsar.
     func expand(viaHover: Bool = false) {
+        if viaHover, model.alert != nil, pointerHasNotMovedSinceAlert() { return }
         collapseTask?.cancel()
-        if let target = machine.expand(viaHover: viaHover, now: Date()) { move(to: target) }
+        if let target = machine.expand(viaHover: viaHover, now: Date()) {
+            clearAlert()
+            move(to: target)
+            onPresentationChange?(target)
+        }
     }
 
     func collapse() {
         collapseTask?.cancel()
-        if let target = machine.collapse(now: Date()) { move(to: target) }
+        if let target = machine.collapse(now: Date()) {
+            move(to: target)
+            onPresentationChange?(target)
+        }
     }
 
     func close() {
         collapseTask?.cancel()
-        if let target = machine.close() { move(to: target) }
+        if let target = machine.close() {
+            model.alert = nil
+            move(to: target)
+            onPresentationChange?(target)
+        }
+    }
+
+    /// Un hover sin que el puntero se haya movido desde que salió la tarjeta es la zona creciendo bajo él, no una
+    /// persona que quiere expandir: no se descarta el aviso. Un clic siempre expande.
+    private func pointerHasNotMovedSinceAlert() -> Bool {
+        guard let start = pointerWhenAlertShown else { return false }
+        let now = NSEvent.mouseLocation
+        return hypot(now.x - start.x, now.y - start.y) < 2
     }
 
     private func hoverChanged(_ inside: Bool) {
+        // Todo clic va precedido de un hover: si la librería recreó el panel fuera de `move()` (cambio de pantallas,
+        // riesgo 1 del spike FN-004), el panel nuevo recupera aquí la política de foco antes de recibir el clic.
+        if inside, let notch { Self.keepFocusInOtherApps(notch) }
         collapseTask?.cancel()
         guard machine.shouldCollapseOnHoverChange(inside: inside) else { return }
         // Pequeña espera para no cerrar si el puntero solo cruza un borde.
@@ -75,12 +134,23 @@ final class NotchController {
             let notch = self.makeNotchIfNeeded()
             let screen = self.screen()
             notch.transitionConfiguration = Self.transitionConfiguration()
+            Self.keepFocusInOtherApps(notch)
             switch target {
             case .compact: await notch.compact(on: screen)
             case .expanded: await notch.expand(on: screen)
             case .hidden: await notch.hide()
             }
+            // `compact()` y `expand()` crean la ventana si no existía (tras un `hide()` se destruye): se reaplica.
+            Self.keepFocusInOtherApps(notch)
         }
+    }
+
+    /// El panel de DynamicNotchKit declara `canBecomeKey = true`: con el valor por defecto, un clic en el notch lo
+    /// vuelve ventana clave y activa la app, y lo que la persona escriba después en otra app llega aquí y se pierde
+    /// (medido en FN-027: 3 de 3 teclas desviadas; con `becomesKeyOnlyIfNeeded`, 0 y 10 de 10 clics sin activar la
+    /// app). El panel solo pasa a ser clave si una vista lo necesita, y el notch no tiene campos de texto.
+    private static func keepFocusInOtherApps(_ notch: DynamicNotch<AnyView, AnyView, AnyView>) {
+        (notch.windowController?.window as? NSPanel)?.becomesKeyOnlyIfNeeded = true
     }
 
     /// Con «Reducir movimiento» las transiciones son instantáneas (DESIGN.md §Accesibilidad). Se lee en cada
