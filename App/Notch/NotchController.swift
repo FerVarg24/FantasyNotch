@@ -33,7 +33,17 @@ final class NotchController {
     /// (FN-028) lo usa para saber que el usuario expandió y descartar la cola.
     var onPresentationChange: ((NotchPresentation) -> Void)?
 
-    var isShowingAlert: Bool { model.alert != nil }
+    /// Hover o clic de la persona descartó el aviso que había en pantalla (forma A o B): el presentador de avisos
+    /// (FN-028) descarta la cola. No se llama cuando el aviso se cierra solo.
+    var onAlertDismissedByUser: (() -> Void)?
+
+    var isShowingAlert: Bool { model.alert != nil || model.pillAlert != nil }
+
+    /// Quién abrió el estado `expanded`: el aviso (la píldora) o la persona. Ver `ScoringAlertExpansion`.
+    private var expansion = ScoringAlertExpansion()
+    /// Sube cada vez que cambia el contenido de la píldora. El `pillAlert = nil` que se aplaza hasta que acaba el
+    /// colapso solo vale si no llegó otra tarjeta mientras tanto: si no, borraría la nueva y quedaría la vista grande.
+    private var pillGeneration = 0
 
     init(screen: @escaping @MainActor () -> NSScreen = { NSScreen.screens[0] }) {
         self.screen = screen
@@ -48,10 +58,24 @@ final class NotchController {
         }
     }
 
-    /// Cambia las zonas compactas por la tarjeta. No hace nada, y devuelve `false`, si el notch no está en
-    /// compacto: con la vista expandida abierta no se muestra ninguna tarjeta (spec 002).
+    /// Muestra la tarjeta en la forma pedida (la elige el presentador, FN-028). Devuelve `false` y no hace nada si no
+    /// se puede: con la vista expandida de la persona abierta, o sin notch, no se muestra ningún aviso (spec 002).
+    ///
+    /// - `.zones`: cambia las zonas compactas por la tarjeta, al instante.
+    /// - `.pill`: expande el notch con la píldora; la tarjeta es visible unos 0,43 s **después** (animación de la
+    ///   librería). Los 3 s por tarjeta los cuenta el presentador desde que es visible.
     @discardableResult
-    func showAlert(_ card: ScoringAlertCard) -> Bool {
+    func showAlert(_ card: ScoringAlertCard, form: AlertForm = .zones) -> Bool {
+        switch form {
+        case .zones: return showZonesAlert(card)
+        case .pill: return showPillAlert(card)
+        }
+    }
+
+    private func showZonesAlert(_ card: ScoringAlertCard) -> Bool {
+        // Cambio de forma B a A a mitad de un carrusel (la forma se lee en cada tarjeta): se cierra la píldora, que
+        // deja la máquina en compacto al instante, y la tarjeta sale en las zonas.
+        if expansion.owner == .alert { clearAlert() }
         guard machine.presentation == .compact else { return false }
         model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         pointerWhenAlertShown = NSEvent.mouseLocation
@@ -59,10 +83,63 @@ final class NotchController {
         return true
     }
 
-    /// Devuelve las zonas al marcador.
+    private func showPillAlert(_ card: ScoringAlertCard) -> Bool {
+        var next = expansion
+        let action = next.alertWillShow(presentation: machine.presentation)
+        guard action != .ignore else { return false }
+        expansion = next
+        model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        pointerWhenAlertShown = NSEvent.mouseLocation
+        if model.alert != nil { clearZonesAlert() }
+        pillGeneration += 1
+        switch action {
+        case .expandForAlert:
+            // El contenido va antes que la expansión; la expansión la abre el aviso, no la persona, así que no se
+            // avisa por `onPresentationChange`: el presentador descartaría su propio carrusel.
+            model.pillAlert = card
+            collapseTask?.cancel()
+            if let target = machine.expand(viaHover: false, now: Date()) { move(to: target) }
+        case .swapContent:
+            withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.pillAlert = card }
+        default:
+            break
+        }
+        return true
+    }
+
+    /// Devuelve el notch al marcador. Con la forma B, colapsa solo si el estado `expanded` lo abrió el aviso.
     func clearAlert() {
+        clearZonesAlert()
+        // Se mira el dueño y no solo `pillAlert`: con el estado abierto por el aviso y sin tarjeta (un `clearAlert()`
+        // anterior ya la borró) hay que colapsar igual, o el notch se queda expandido.
+        guard model.pillAlert != nil || expansion.owner == .alert else { return }
+        switch expansion.alertsFinished() {
+        case .collapse:
+            // Se colapsa primero y se quita la tarjeta después: si no, la vista grande se vería un instante.
+            if let target = machine.collapse(now: Date()) { move(to: target) }
+            let finished = transition
+            let generation = pillGeneration
+            Task { [weak self] in
+                await finished?.value
+                guard let self, self.pillGeneration == generation else { return }
+                self.model.pillAlert = nil
+            }
+        default:
+            withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.pillAlert = nil }
+        }
+    }
+
+    private func clearZonesAlert() {
         guard model.alert != nil else { return }
         withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.alert = nil }
+    }
+
+    /// Hover o clic de la persona sobre la píldora: pasa a la vista expandida real sin cambiar de estado.
+    private func pillInteracted(viaHover: Bool) {
+        if viaHover, pointerHasNotMovedSinceAlert() { return }
+        guard expansion.userInteractedWithPill() == .showFullView else { return }
+        withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.pillAlert = nil }
+        onAlertDismissedByUser?()
     }
 
     /// Resorte suave al estilo de macOS (`.smooth`, elegido en el spike FN-022). Con «Reducir movimiento» no hay
@@ -80,15 +157,19 @@ final class NotchController {
         if viaHover, model.alert != nil, pointerHasNotMovedSinceAlert() { return }
         collapseTask?.cancel()
         if let target = machine.expand(viaHover: viaHover, now: Date()) {
-            clearAlert()
+            let hadAlert = model.alert != nil
+            clearZonesAlert()
+            expansion.userExpanded()
             move(to: target)
             onPresentationChange?(target)
+            if hadAlert { onAlertDismissedByUser?() }
         }
     }
 
     func collapse() {
         collapseTask?.cancel()
         if let target = machine.collapse(now: Date()) {
+            expansion.presentationDidChange(to: target)
             move(to: target)
             onPresentationChange?(target)
         }
@@ -98,6 +179,8 @@ final class NotchController {
         collapseTask?.cancel()
         if let target = machine.close() {
             model.alert = nil
+            model.pillAlert = nil
+            expansion.reset()
             move(to: target)
             onPresentationChange?(target)
         }
@@ -116,7 +199,7 @@ final class NotchController {
         // riesgo 1 del spike FN-004), el panel nuevo recupera aquí la política de foco antes de recibir el clic.
         if inside, let notch { Self.keepFocusInOtherApps(notch) }
         collapseTask?.cancel()
-        guard machine.shouldCollapseOnHoverChange(inside: inside) else { return }
+        guard machine.shouldCollapseOnHoverChange(inside: inside), expansion.shouldCollapseOnPointerExit() else { return }
         // Pequeña espera para no cerrar si el puntero solo cruza un borde.
         collapseTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
@@ -169,7 +252,9 @@ final class NotchController {
         if let notch { return notch }
         let model = model
         let notch = DynamicNotch<AnyView, AnyView, AnyView>(hoverBehavior: .all) {
-            AnyView(ExpandedNotchView(model: model).environment(\.colorScheme, .dark))
+            AnyView(
+                NotchExpandedContainer(model: model) { [weak self] in self?.pillInteracted(viaHover: $0) }
+                    .environment(\.colorScheme, .dark))
         } compactLeading: {
             AnyView(
                 CompactLeadingView(model: model) { [weak self] in self?.expand(viaHover: $0) }
