@@ -54,7 +54,7 @@ Para diagnosticar el polling o el arranque hay que compilar en Debug (`xcodebuil
 | No aparece ningún marcador | ¿Hay liga configurada? Menú → *Cambiar de liga…*. ¿Es semana de bye? Se muestra "Sin matchup". ¿Sin notch en la pantalla principal? El marcador va en el título del menú de la barra, no en el notch. |
 | El marcador sale como "desactualizado" | Dos refrescos seguidos fallaron (red, límite 429 o error 5xx de Sleeper). La app reintenta con backoff ×2 hasta 5 min y limpia el aviso en el primer éxito. Busca errores en la categoría `api`. |
 | El marcador no se refresca cada 60 s en vivo | El modo en vivo depende del endpoint no documentado de `api.sleeper.com`. Si falla, el poller conserva el modo anterior y, tras 3 fallos seguidos, baja de en vivo a día de juego hasta que vuelva a responder. |
-| El marcador se atrasa | Esperado hasta unos 2 minutos en el peor caso (caché de 60 s de Sleeper más un ciclo de 60 s). Es un cálculo, aún sin medir con marcas de tiempo. |
+| El marcador se atrasa | Esperado hasta unos 2 minutos en el peor caso teórico (caché de 60 s de Sleeper más un ciclo de 60 s). Del lado de la app se midió el 2026-11-29: el cambio se ve como mucho unos 64 s después de que sea visible en la API (ver «Frescura medida»). Más retraso apunta a Sleeper o a un backoff; el retraso entre la jugada y los datos de Sleeper no se ha medido. |
 | Al empezar los partidos el marcador va hasta unos 5 min por detrás | Al inicio de una ventana de partidos la app sigue en el modo de «día de juego» (consulta cada 5 min) hasta su siguiente consulta, y solo entonces pasa a «en vivo». El 2026-11-29 el primer `in_game` se vio en la grabación a las 12:04 y la app pasó a en vivo en su consulta de las 12:06:13. Pasa solo; no hay nada que arreglar. |
 | "Abrir al iniciar sesión" no se activa | Al activarlo, macOS muestra un aviso y la app aparece en *Ajustes del Sistema → General → Elementos de inicio* (verificado el 2026-11-28 con una build firmada ad hoc). Si no queda activo, puede estar pendiente de aprobación ahí; la app lo indica en el menú. Una build de pruebas registra su propia ruta: desactívalo al terminar. |
 | El notch parpadea menos de 1 s al despertar el Mac | Comportamiento conocido e inofensivo. Al despertar macOS avisa varias veces seguidas de un cambio de pantallas, aunque no haya cambiado nada, y la app cierra y reabre el notch en cada aviso. Se decidió no corregirlo. |
@@ -118,10 +118,34 @@ Un domingo, con la misma build de Debug y la liga de prueba, y con una grabació
 | Cambios de puntos de mi matchup | La app registró 34 eventos `points changed` entre las 12:06 y las 14:14 | log |
 | Marcador, punto que pulsa y «Reducir movimiento» con partidos en juego | «Todo en el notch se ve bien» | humano (reporte general, sin detalle por prueba) |
 
+### Frescura medida (2026-11-29)
+
+Con la misma grabación del domingo se midió cuánto tarda la app en ver un cambio de `points` que ya es visible en la API de Sleeper.
+
+**Método.** La app y el grabador consultan el mismo `/matchups`, pero con fases distintas (cada uno con su propio ciclo de 60 s). Para cada cambio de `points` de mi matchup, la publicación en la API cae entre la última consulta del grabador que vio el valor viejo y la primera que vio el nuevo. Con eso se acotan dos tiempos hasta que la app lo vio:
+
+- **Cota superior:** desde la última consulta del grabador con el valor viejo.
+- **Cota inferior:** desde la primera consulta del grabador con el valor nuevo.
+
+**Resultados** (76 cambios comparables, con sondeo de 60 s en la app):
+
+| Retraso de la app desde que el cambio es visible en la API | Mediana | p90 | Máximo |
+|---|---|---|---|
+| Cota superior | 35 s | 61 s | 64 s |
+| Cota inferior | 0 s | 9 s | 15 s |
+
+Ninguno superó los 65 s.
+
+**Qué mide y qué no.** Mide el tiempo desde que el cambio es visible en la API de Sleeper hasta que la app lo ve. **No** mide el retraso entre la jugada real y los datos de Sleeper (haría falta un reloj externo) ni la animación del notch. Por eso los «hasta 2 minutos en el peor caso» siguen siendo teóricos en la parte de Sleeper.
+
+**Por qué la app registró menos cambios que el grabador (78 frente a 83).** Con sondeo de 5 min (antes de pasar a en vivo) varios cambios se juntan en una sola detección.
+
+**Origen de las cifras.** Salen de la grabación y de los logs de la app del 2026-11-29. El script de análisis **no está versionado**: vive fuera del repositorio porque lee las preferencias de la app y la grabación sin anonimizar. Las cifras no se pueden regenerar desde el repositorio.
+
 ## Pendiente de verificar
 
 Sigue sin comprobarse en un equipo real:
 
-- **La frescura real** frente a la teórica de hasta ~2 min: hace falta medirla con marcas de tiempo. La grabación del 2026-11-29 podría servir, pero no se ha hecho.
+- **La frescura del lado de Sleeper:** el retraso entre la jugada real y el momento en que `/matchups` publica el cambio. Hace falta medirlo con una referencia externa; lo medido hasta ahora (ver «Frescura medida») empieza cuando el cambio ya es visible en la API.
 - **El camino "Abrir de todos modos"** de *Privacidad y seguridad* en macOS 15 o posterior con una descarga real del release.
 - **El borrado de ajustes y caché** (`defaults delete` y `rm`): se comprobó que las rutas existen, pero no se ejecutó el borrado.
