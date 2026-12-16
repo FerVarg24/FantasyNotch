@@ -41,6 +41,9 @@ final class NotchController {
 
     /// Quién abrió el estado `expanded`: el aviso (la píldora) o la persona. Ver `ScoringAlertExpansion`.
     private var expansion = ScoringAlertExpansion()
+    /// Sube cada vez que cambia el contenido de la píldora. El `pillAlert = nil` que se aplaza hasta que acaba el
+    /// colapso solo vale si no llegó otra tarjeta mientras tanto: si no, borraría la nueva y quedaría la vista grande.
+    private var pillGeneration = 0
 
     init(screen: @escaping @MainActor () -> NSScreen = { NSScreen.screens[0] }) {
         self.screen = screen
@@ -70,6 +73,9 @@ final class NotchController {
     }
 
     private func showZonesAlert(_ card: ScoringAlertCard) -> Bool {
+        // Cambio de forma B a A a mitad de un carrusel (la forma se lee en cada tarjeta): se cierra la píldora, que
+        // deja la máquina en compacto al instante, y la tarjeta sale en las zonas.
+        if expansion.owner == .alert { clearAlert() }
         guard machine.presentation == .compact else { return false }
         model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         pointerWhenAlertShown = NSEvent.mouseLocation
@@ -85,6 +91,7 @@ final class NotchController {
         model.reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         pointerWhenAlertShown = NSEvent.mouseLocation
         if model.alert != nil { clearZonesAlert() }
+        pillGeneration += 1
         switch action {
         case .expandForAlert:
             // El contenido va antes que la expansión; la expansión la abre el aviso, no la persona, así que no se
@@ -103,15 +110,19 @@ final class NotchController {
     /// Devuelve el notch al marcador. Con la forma B, colapsa solo si el estado `expanded` lo abrió el aviso.
     func clearAlert() {
         clearZonesAlert()
-        guard model.pillAlert != nil else { return }
+        // Se mira el dueño y no solo `pillAlert`: con el estado abierto por el aviso y sin tarjeta (un `clearAlert()`
+        // anterior ya la borró) hay que colapsar igual, o el notch se queda expandido.
+        guard model.pillAlert != nil || expansion.owner == .alert else { return }
         switch expansion.alertsFinished() {
         case .collapse:
             // Se colapsa primero y se quita la tarjeta después: si no, la vista grande se vería un instante.
             if let target = machine.collapse(now: Date()) { move(to: target) }
             let finished = transition
+            let generation = pillGeneration
             Task { [weak self] in
                 await finished?.value
-                self?.model.pillAlert = nil
+                guard let self, self.pillGeneration == generation else { return }
+                self.model.pillAlert = nil
             }
         default:
             withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.pillAlert = nil }
