@@ -26,7 +26,7 @@ Para cada punto, anotar en el PR de la tarea que lo consume:
 
 **Qué mirar:** que las teclas llegan a la otra app y que esta sigue siendo la app activa; la tarjeta nunca debe robar el foco.
 
-**Qué ya se sabe:** el spike (§¿Roba el foco?) tuvo 2 de 140 comprobaciones en las que el panel pasó a ser ventana clave tras un clic en A, y que el teclado no se desvíe solo lo dijo la persona. El PR de FN-027 (#58) lo confirmó con un conductor desechable fuera del repositorio, no con la app real: sin arreglo, 8 de 8 clics activaron la app y 3 teclas se desviaron; con `becomesKeyOnlyIfNeeded = true`, 10 de 10 clics sin activarla y 0 teclas desviadas.
+**Contexto (lo ya medido, no se repite aquí):** el spike dejó abierto este riesgo y que el teclado no se desvíe solo lo dijo la persona (§¿Roba el foco?). El PR de FN-027 (#58) lo midió en A con un conductor desechable fuera del repositorio, no con la app real, y arregló el foco con `becomesKeyOnlyIfNeeded`; sus cifras viven en ese PR.
 
 **Falta:** repetirlo con la app real y con la píldora de B, que usa el estado expandido y tiene que pasar por la misma política (`move()` en `NotchController`). En B no hay ninguna medición.
 
@@ -34,7 +34,7 @@ Para cada punto, anotar en el PR de la tarea que lo consume:
 
 ## 2. Alto de la píldora de B (FN-033)
 
-**Qué hacer:** con un aviso de B en pantalla, medir cuánto baja la píldora desde el borde superior de la pantalla (captura de pantalla con regla, o `NSWindow.frame` en un log).
+**Qué hacer:** con un aviso de B en pantalla, medir cuánto baja la píldora desde el borde superior de la pantalla (captura de pantalla a tamaño real con una regla, o el `frame` del panel escrito en un log por una compilación de prueba, que no se versiona).
 
 **Qué mirar:** el alto en pt, con y sin apellido largo, y que no cambia entre tarjetas.
 
@@ -44,9 +44,9 @@ Para cada punto, anotar en el PR de la tarea que lo consume:
 
 **Qué hacer:** con la píldora visible, hacer clic en la franja que queda justo debajo de ella, a menos de 70 pt del borde superior, sobre una ventana de otra app puesta detrás.
 
-**Qué mirar:** si el clic llega a la ventana de debajo o lo absorbe el panel (que ocupa el 50 % del ancho y del alto de la pantalla).
+**Qué mirar:** si el clic llega a la ventana de debajo o lo absorbe el panel (su tamaño está en el spike, §Panel).
 
-**Qué ya se sabe:** 13 clics con tarjeta llegaron a la ventana de debajo a 96 y 151 pt del borde; esta franja no se midió.
+**Contexto:** el spike midió clics a otras alturas bajo el panel (§¿Bloquea clics hacia otras apps?); esta franja es la que quedó sin medir.
 
 **Consume:** FN-033. Fuente: spike 005 §¿Bloquea clics hacia otras apps?.
 
@@ -56,9 +56,9 @@ Para cada punto, anotar en el PR de la tarea que lo consume:
 
 **Qué mirar:** que el clic expande la vista y no atraviesa hacia la ventana de debajo; cuánto tarda en expandirse; y, junto con el punto 1, que la app activa no cambia.
 
-**Qué ya se sabe:** en FN-027 el arnés midió 3 clics que expandieron en 15–185 ms con la app inactiva; en B no hay datos.
+**Contexto:** el PR #58 midió el clic en A con el arnés; en B no hay datos. Lo que falta es hacerlo con la app real.
 
-**Consume:** FN-027 y FN-033. Fuente: spike 005 §Lo que no se pudo medir y PR #58.
+**Consume:** FN-027 y FN-033. Fuente: spike 005 §Hover y clic durante un aviso y §Lo que no se pudo medir.
 
 ## 5. Lado izquierdo con los menús de una app con muchos menús (FN-027)
 
@@ -80,6 +80,7 @@ Cada uno sale de lo que el spike o el PR de FN-027 dijeron que no vieron. Regist
 | Pantalla recién conectada | Conectar un monitor con un aviso en curso y hacer clic; el panel recreado recupera la política de foco en el siguiente hover | PR #58 |
 | Sueño y reactivación | Dormir y despertar el Mac con un aviso en curso | spike 005 |
 | Otras pantallas | Monitor externo, pantalla ProMotion a 120 Hz y un Mac sin notch (donde A no existe y B se dibuja como panel flotante) | spike 005 |
+| Fluidez y duración real de las animaciones | Grabar la pantalla mientras entra y sale un aviso y contar los fotogramas; el indicador de la app solo cubre el hilo principal, no el compositor | spike 005 §Lo que no se pudo medir |
 
 ## Fuentes
 
