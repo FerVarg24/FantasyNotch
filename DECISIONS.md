@@ -49,3 +49,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797446085 | FN-034 | El foco de A se anota como medido en PR #58 con conductor desechable; la lista pide repetirlo con la app real y con B | Why: FN-027 ya midio parte; no repetir como sin medir
 - 1797447781 | FN-033 | Pildora como expanded con pillAlert aparte; expansion por aviso no dispara onPresentationChange; generacion de pildora contra la carrera del nil diferido; B->A cierra la pildora | Why: el asesor vio 2 fallos de cableado leyendo el codigo; el arnes los reprodujo (vista grande 412x186 sin tarjeta y notch atascado)
 - 1797473601 | FN-028 | El presentador posee detector+cola; ingiere siempre; show() vuelve cuando la tarjeta es visible | Why: ajustes por evento/tarjeta; sin saltar snapshots no hay rafaga al reactivar
+- 1797475249 | FN-029 | alerts es solo Debug y el runbook lo dice; sin captura, anotada como pendiente del humano | Why: los hechos salen del codigo y de PR 58/60/62, no de memoria
