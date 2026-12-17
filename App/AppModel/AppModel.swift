@@ -15,6 +15,8 @@ final class AppModel {
     /// Último marcador recibido de la liga activa; `nil` hasta el primer refresco o tras cambiar de liga.
     private(set) var snapshot: MatchupSnapshot?
     private(set) var hasNotch: Bool
+    /// Tarjeta de aviso en curso cuando no hay notch: el título de la barra de menús la muestra 3 s (spec 002).
+    private(set) var menuBarAlert: ScoringAlertCard?
 
     @ObservationIgnored let launchAtLogin = LaunchAtLoginModel()
 
@@ -32,6 +34,8 @@ final class AppModel {
     @ObservationIgnored private var systemEvents: SystemEventsObserver?
 
     @ObservationIgnored private var poller: MatchupPoller?
+    /// Avisos de puntos de la liga activa. Uno por liga: cambiar de liga lo sustituye y el primer snapshot es la base.
+    @ObservationIgnored private var presenter: ScoringAlertPresenter?
     @ObservationIgnored private var consumer: Task<Void, Never>?
     /// Distingue el poller actual de uno anterior: `bufferingNewest(1)` puede entregar un snapshot tardío.
     @ObservationIgnored private var generation = 0
@@ -53,7 +57,7 @@ final class AppModel {
     }
 
     /// Texto de la barra de menús: `nil` = solo icono (con notch, el marcador va junto al notch).
-    var menuBarTitle: String? { MenuBarScoreTitle.text(for: snapshot, hasNotch: hasNotch) }
+    var menuBarTitle: String? { MenuBarScoreTitle.text(for: snapshot, hasNotch: hasNotch, alert: menuBarAlert) }
 
     // MARK: - Arranque
 
@@ -71,6 +75,8 @@ final class AppModel {
             onScreensChanged: { [weak self] in self?.screensChanged() })
         events.start()
         systemEvents = events
+        notch.onPresentationChange = { [weak self] presentation in self?.notchPresentationChanged(presentation) }
+        notch.onAlertDismissedByUser = { [weak self] in self?.presenter?.userExpanded() }
 
         switch AppPhase(store: store) {
         case .onboarding: onboardingWindow?.show()
@@ -108,6 +114,10 @@ final class AppModel {
             gameWindow: SeasonedGameWindow(scores: scores, season: { try await api.nflState().season }),
             players: { try await cache.players(using: api) })
         self.poller = poller
+        presenter = ScoringAlertPresenter(
+            leagueId: leagueId,
+            show: { [weak self] card, form in await self?.showAlert(card, form: form) ?? false },
+            finish: { [weak self] in self?.finishAlerts() })
 
         consumer = Task { [weak self] in
             for await snapshot in poller.snapshots {
@@ -135,12 +145,56 @@ final class AppModel {
         poller = nil
         pollerNeedsStart = false
         snapshot = nil
+        presenter?.stop()
+        presenter = nil
         notch.close()
     }
 
     private func receive(_ snapshot: MatchupSnapshot) {
         self.snapshot = snapshot
         if hasNotch { notch.show(snapshot) }
+        presenter?.receive(snapshot)
+    }
+
+    // MARK: - Avisos de puntos
+
+    /// Muestra la tarjeta en el notch (en la forma elegida) o, sin notch, en el título de la barra de menús. Vuelve
+    /// cuando ya es visible; `false` si no se pudo (con la vista expandida de la persona abierta no sale ninguno).
+    private func showAlert(_ card: ScoringAlertCard, form: AlertForm) async -> Bool {
+        if hasNotch {
+            guard await notch.showAlertWhenVisible(card, form: form) else { return false }
+        } else {
+            menuBarAlert = card
+        }
+        announceToVoiceOver(card)
+        return true
+    }
+
+    private func finishAlerts() {
+        menuBarAlert = nil
+        notch.clearAlert()
+    }
+
+    /// La persona expandió el notch: se descarta el carrusel y no sale nada hasta que lo cierre. Colapsar (o abrirse
+    /// de nuevo el compacto tras un cambio de pantallas) lo reactiva. Abrir el notch **por un aviso** no llega aquí.
+    private func notchPresentationChanged(_ presentation: NotchPresentation) {
+        // Sin notch no hay vista que la persona pueda expandir; el cierre del notch al cambiar de pantalla no cuenta.
+        guard hasNotch else { return presenter?.userCollapsed() ?? () }
+        switch presentation {
+        case .compact: presenter?.userCollapsed()
+        case .expanded, .hidden: presenter?.userExpanded()
+        }
+    }
+
+    /// Una vez por tarjeta y con baja prioridad, para que no interrumpa lo que VoiceOver ya esté leyendo.
+    private func announceToVoiceOver(_ card: ScoringAlertCard) {
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        NSAccessibility.post(
+            element: NSApp as Any, notification: .announcementRequested,
+            userInfo: [
+                .announcement: NotchText.alertLabel(for: card),
+                .priority: NSAccessibilityPriorityLevel.low.rawValue,
+            ])
     }
 
     private func apply(_ action: PauseReasons.Action) {
@@ -167,6 +221,7 @@ final class AppModel {
         #if DEBUG
             Self.logger.debug("screens changed, hasNotch=\(self.hasNotch, privacy: .public)")
         #endif
+        presenter?.stop()
         notch.close()
         if hasNotch, let snapshot { notch.show(snapshot) }
     }

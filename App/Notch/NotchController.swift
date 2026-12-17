@@ -72,6 +72,14 @@ final class NotchController {
         }
     }
 
+    /// Como `showAlert`, pero vuelve cuando la tarjeta **ya es visible**: con la píldora, al acabar la transición de
+    /// la librería (~0,43 s; ~0,05 s con «Reducir movimiento»). Es lo que usa el presentador para contar los 3 s.
+    func showAlertWhenVisible(_ card: ScoringAlertCard, form: AlertForm) async -> Bool {
+        guard showAlert(card, form: form) else { return false }
+        if form == .pill { await transition?.value }
+        return true
+    }
+
     private func showZonesAlert(_ card: ScoringAlertCard) -> Bool {
         // Cambio de forma B a A a mitad de un carrusel (la forma se lee en cada tarjeta): se cierra la píldora, que
         // deja la máquina en compacto al instante, y la tarjeta sale en las zonas.
