@@ -146,7 +146,11 @@ final class NotchController {
     private func pillInteracted(viaHover: Bool) {
         if viaHover, pointerHasNotMovedSinceAlert() { return }
         guard expansion.userInteractedWithPill() == .showFullView else { return }
-        withAnimation(Self.alertAnimation(reduceMotion: model.reduceMotion)) { model.pillAlert = nil }
+        // Sin animación a propósito: quitar la píldora con la transición `.scale`/`.opacity` mientras el puntero está
+        // encima hace que SwiftUI no entregue la siguiente salida del puntero (`isHovering` se queda en `true` y el
+        // notch no vuelve a compacto, así que el presentador de avisos sigue suprimido). Medido en el arnés de FN-028:
+        // sin animación, la primera salida colapsa; con ella, solo la segunda.
+        model.pillAlert = nil
         onAlertDismissedByUser?()
     }
 
