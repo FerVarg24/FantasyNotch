@@ -43,8 +43,25 @@ Qué categorías hay, según el código:
 | `api` | cliente de Sleeper y consulta del estado de los partidos | sí |
 | `app` | arranque, onboarding, cambio de liga, eventos de sueño y bloqueo | **solo en builds de Debug** |
 | `poller` | ciclo de polling (modo, backoff, refrescos) | **solo en builds de Debug** |
+| `alerts` | avisos de puntos: eventos recibidos, descartados y tarjetas mostradas | **solo en builds de Debug** |
 
-Para diagnosticar el polling o el arranque hay que compilar en Debug (`xcodebuild build` con la configuración por defecto, o desde Xcode). Los identificadores de usuario y liga se registran como `private`: en un Mac sin modo de desarrollo aparecen como `<private>`.
+Para diagnosticar el polling, el arranque o los avisos hay que compilar en Debug (`xcodebuild build` con la configuración por defecto, o desde Xcode). Los identificadores de usuario y liga se registran como `private`: en un Mac sin modo de desarrollo aparecen como `<private>`.
+
+#### Contadores de los avisos de puntos
+
+La categoría `alerts` solo registra contadores: nunca nombres de jugadores ni de equipos.
+
+```bash
+log stream --level debug --predicate 'subsystem == "com.fervarg.FantasyNotch" AND category == "alerts"'
+```
+
+| Mensaje | Qué significa |
+|---|---|
+| `events queued=N pending=M` | llegaron N eventos de puntos y quedan M tarjetas en cola |
+| `events dropped=N enabled=… expanded=…` | se descartaron N eventos: `enabled=false` es el interruptor «Avisos de puntos» apagado y `expanded=true` es la vista expandida abierta |
+| `carousel finished shown=N` | terminó una tanda y se mostraron N tarjetas |
+
+Si no ves ninguna línea tras un cambio de puntos, ese cambio no llegó a convertirse en evento (ver «No salen avisos» abajo).
 
 ### Síntomas habituales
 
@@ -57,6 +74,7 @@ Para diagnosticar el polling o el arranque hay que compilar en Debug (`xcodebuil
 | El marcador se atrasa | Esperado hasta unos 2 minutos en el peor caso teórico (caché de 60 s de Sleeper más un ciclo de 60 s). Del lado de la app se midió el 2026-11-29: el cambio se ve como mucho unos 64 s después de que sea visible en la API (ver «Frescura medida»). Más retraso apunta a Sleeper o a un backoff; el retraso entre la jugada y los datos de Sleeper no se ha medido. |
 | Al empezar los partidos el marcador va hasta unos 5 min por detrás | Al inicio de una ventana de partidos la app sigue en el modo de «día de juego» (consulta cada 5 min) hasta su siguiente consulta, y solo entonces pasa a «en vivo». El 2026-11-29 el primer `in_game` se vio en la grabación a las 12:04 y la app pasó a en vivo en su consulta de las 12:06:13. Pasa solo; no hay nada que arreglar. |
 | "Abrir al iniciar sesión" no se activa | Al activarlo, macOS muestra un aviso y la app aparece en *Ajustes del Sistema → General → Elementos de inicio* (verificado el 2026-11-28 con una build firmada ad hoc). Si no queda activo, puede estar pendiente de aprobación ahí; la app lo indica en el menú. Una build de pruebas registra su propia ruta: desactívalo al terminar. |
+| No salen avisos de puntos | Por orden de probabilidad: **1)** el interruptor «Avisos de puntos» del menú está apagado (el contador dice `events dropped … enabled=false`; «Incluir al rival» apagado solo quita los del rival). **2)** La vista expandida está abierta o se abrió hace un momento: abrirla descarta la cola (`expanded=true`). **3)** Es la primera consulta tras arrancar, tras cambiar de liga o de semana, o tras un hueco de más de 10 minutos entre dos consultas (por ejemplo, tras dormir el Mac): sin marcador anterior la app lo toma como punto de partida y no avisa; el siguiente cambio sí. **4)** El cambio fue de menos de 0,1 puntos, que no avisa. **5)** Sin notch los avisos salen en el título del menú de la barra, no en el notch. Recuerda que un aviso llega con el retraso del marcador (60–120 s después de la jugada). Para ver qué ocurrió, usa los contadores de arriba en una build de Debug. |
 | El notch parpadea menos de 1 s al despertar el Mac | Comportamiento conocido e inofensivo. Al despertar macOS avisa varias veces seguidas de un cambio de pantallas, aunque no haya cambiado nada, y la app cierra y reabre el notch en cada aviso. Se decidió no corregirlo. |
 
 ### Reiniciar los ajustes y la caché
