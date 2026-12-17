@@ -4,7 +4,8 @@ El marcador de tu matchup de **Sleeper** (Fantasy Football) en vivo, en el notch
 
 - **Compacto:** tu avatar a la izquierda del notch y `mis puntos – puntos del rival` a la derecha, con un decimal.
 - **Expandido** (al pasar el cursor o hacer clic): ambos equipos con avatar, nombre y total, y cada titular con sus puntos y si está pendiente, jugando o terminado.
-- **Barra de menú:** refrescar ahora, cambiar de liga, abrir al iniciar sesión y salir. Si tu pantalla principal no tiene notch, el marcador se muestra en el título del menú.
+- **Avisos de puntos:** cuando le suben o le bajan los puntos a un jugador de tu matchup, el notch lo muestra unos segundos (ver [Avisos de puntos](#avisos-de-puntos)).
+- **Barra de menú:** refrescar ahora, cambiar de liga, activar los avisos de puntos, elegir su forma, abrir al iniciar sesión y salir. Si tu pantalla principal no tiene notch, el marcador se muestra en el título del menú.
 
 ![Vista compacta del notch: a la izquierda el avatar genérico del equipo y a la derecha el marcador 116.6 – 95.3 en verde, que indica que vas ganando](docs/images/notch.png)
 
@@ -13,6 +14,21 @@ El marcador de tu matchup de **Sleeper** (Fantasy Football) en vivo, en el notch
 ![Vista expandida: dos columnas, "Your Team" con 116.6 puntos en verde y "Equipo 4" con 95.3, cada una con sus diez titulares, sus puntos y una marca de estado; al pie, "Actualizado hace 18 s"](docs/images/notch-expanded.png)
 
 *Vista expandida: ambos equipos con su total y cada titular con sus puntos y su estado (✓ terminado, ○ pendiente, ● jugando, – sin datos de su partido). Abajo, hace cuánto se actualizó. Las dos capturas son reales, de una liga de prueba.*
+
+## Avisos de puntos
+
+Cuando cambian los puntos de un jugador de tu matchup, el notch muestra una tarjeta de 3 s con el equipo que anotó y el cambio, por ejemplo `+6.4 Hurts` o `−2.0 Hurts`: en verde si te favorece y en rojo si favorece al rival. Si llegan varias a la vez salen una detrás de otra y el resto se resume como «+N más». Sin notch, el mismo texto sale en el título del menú de la barra, también 3 s por tarjeta.
+
+- **Llegan con el retraso del marcador**, unos 60–120 s después de la jugada real: la app avisa cuando el total cambia, no cuando ocurre la jugada.
+- **No dicen qué jugada fue**, solo cuántos puntos cambió el jugador y a quién.
+- **Al arrancar, al cambiar de liga y tras un hueco de más de 10 minutos (por ejemplo, tras dormir el Mac más de ese tiempo) no sale ningún aviso**: la app toma ese marcador como punto de partida y avisa de los cambios siguientes.
+- **Si abres la vista expandida**, se descartan los avisos pendientes y no salen otros mientras esté abierta.
+- **Sin sonido ni vibración**, y no son notificaciones del sistema: viven dentro del notch.
+- **Cómo apagarlos o cambiarlos**, desde el menú de la barra: *Avisos de puntos* los activa o apaga (vienen activados), *Incluir al rival* decide si también avisan de los cambios del rival y *Forma del aviso* elige entre **Zonas** (el texto sale en las dos zonas junto al notch, que crecen hacia los lados; es la forma por defecto) y **Píldora** (una píldora baja del notch). El cambio se aplica en la siguiente tarjeta, sin reiniciar.
+
+Las dos formas animan con un resorte suave y, con «Reducir movimiento» activado, cambian sin deslizar. Una tarjeta nunca debería quitarte el foco de lo que escribes ni bloquear clics hacia otras apps; esa comprobación con la app real escribiendo en otra app sigue pendiente (ver [`docs/manual-checks-notch.md`](docs/manual-checks-notch.md)).
+
+> **Pendiente del humano:** todavía no hay una captura real de un aviso en el README, y no se incluye ninguna inventada. Se añadirá cuando se tome una con datos reales.
 
 ## Requisitos
 

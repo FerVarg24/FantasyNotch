@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [semántico](https://semver.org/lang/es/).
 
+## [0.2.0] - sin publicar
+
+Avisos de puntos. No existe todavía el tag `v0.2.0`; la fecha se añade al publicarla (ver [`docs/runbook.md`](docs/runbook.md)).
+
+### Añadido
+
+- **Avisos de puntos:** cuando cambian los puntos de un jugador de tu matchup, el notch muestra una tarjeta de 3 s con el equipo que anotó y el cambio (`+6.4 Hurts`, `−2.0 Hurts`), en verde si te favorece y en rojo si favorece al rival. Si llegan varias a la vez salen en cola y el resto se resume como «+N más». Sin notch, el texto sale en el título del menú de la barra.
+- **Dos formas a elegir** desde el menú, con «Forma del aviso»: **Zonas** (el texto sale en las dos zonas junto al notch; por defecto) y **Píldora** (una píldora baja del notch). El cambio se aplica en la siguiente tarjeta, sin reiniciar.
+- **Interruptores en el menú:** «Avisos de puntos» (activado por defecto) e «Incluir al rival» (activado por defecto, solo tiene efecto con los avisos activados).
+- **Sin avisos falsos:** al arrancar, al cambiar de liga y tras un hueco de más de 10 minutos entre dos consultas la app toma el marcador como punto de partida y no avisa. Abrir la vista expandida descarta los avisos pendientes.
+- **Accesibilidad:** con VoiceOver cada tarjeta se anuncia una vez con baja prioridad («Jalen Hurts, más 6.4 puntos»), y con «Reducir movimiento» la tarjeta cambia sin deslizar ni rebotar. Textos en español e inglés.
+- **Registro de diagnóstico:** categoría `alerts` con solo contadores y sin nombres, **solo en builds de Debug** (ver [`docs/runbook.md`](docs/runbook.md)).
+
+### Cambiado
+
+- **Principio 5 de `PROJECT.md`:** de «Discreta» a «Respetuosa». Se conserva lo técnico (nunca roba el foco, no bloquea clics hacia otras apps, cae a la barra de menú sin notch) y se permite que dentro del notch sea vistosa, con animaciones cuidadas al estilo de macOS que respeten «Reducir movimiento». Los avisos dentro del notch no son «notificaciones del sistema», que siguen fuera de alcance.
+- Tres claves nuevas en `UserDefaults` (`scoringAlertsEnabled`, `scoringAlertsIncludeOpponent`, `scoringAlertForm`), que se escriben solo cuando cambias el ajuste en el menú. Son aditivas: no tocan `settingsVersion` y una versión anterior las ignora.
+
+### Notas
+
+- Los avisos llegan con el retraso del marcador, unos 60–120 s después de la jugada real, y no dicen qué jugada fue.
+- Sin sonido ni vibración.
+- Pendiente de comprobar en un Mac con notch: el foco al escribir en otra app con la app real y con la píldora, y el alto de la píldora (ver [`docs/manual-checks-notch.md`](docs/manual-checks-notch.md)). Tampoco hay todavía una captura real de un aviso.
+
 ## [0.1.0] - sin publicar
 
 Primera versión. Todavía no se ha cortado ningún release ni existe el tag `v0.1.0`; la fecha se añade al publicarla (ver [`docs/runbook.md`](docs/runbook.md)).
