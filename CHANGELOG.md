@@ -2,9 +2,9 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [semántico](https://semver.org/lang/es/).
 
-## [0.2.0] - sin publicar
+## [0.2.0] - 2026-12-20
 
-Avisos de puntos. No existe todavía el tag `v0.2.0`; la fecha se añade al publicarla (ver [`docs/runbook.md`](docs/runbook.md)).
+Avisos de puntos. Es el primer release publicado: incluye también todo lo de 0.1.0, que no se publicó por separado.
 
 ### Añadido
 
@@ -24,11 +24,11 @@ Avisos de puntos. No existe todavía el tag `v0.2.0`; la fecha se añade al publ
 
 - Los avisos llegan con el retraso del marcador, unos 60–120 s después de la jugada real, y no dicen qué jugada fue.
 - Sin sonido ni vibración.
-- Pendiente de comprobar en un Mac con notch: el foco al escribir en otra app con la app real y con la píldora, y el alto de la píldora (ver [`docs/manual-checks-notch.md`](docs/manual-checks-notch.md)). Tampoco hay todavía una captura real de un aviso.
+- Comprobado a mano en una MacBook Air M5 de 13" (ver [`docs/manual-checks-notch.md`](docs/manual-checks-notch.md)): la app real no roba el foco al escribir en otra app (origen: humano). El alto de la píldora no se midió. Tampoco hay todavía una captura real de un aviso.
 
-## [0.1.0] - sin publicar
+## [0.1.0] - no publicada
 
-Primera versión. Todavía no se ha cortado ningún release ni existe el tag `v0.1.0`; la fecha se añade al publicarla (ver [`docs/runbook.md`](docs/runbook.md)).
+Primera versión. No tuvo release ni tag propio: su contenido se publicó por primera vez en 0.2.0.
 
 ### Añadido
 
