@@ -1,82 +1,81 @@
 # FantasyNotch
 
-El marcador de tu matchup de **Sleeper** (Fantasy Football) en vivo, en el notch de tu MacBook. Sin abrir el navegador ni la app del teléfono.
+Your **Sleeper** (Fantasy Football) matchup score, live in your MacBook's notch. No browser, no phone app.
 
-- **Compacto:** tu avatar a la izquierda del notch y `mis puntos – puntos del rival` a la derecha, con un decimal.
-- **Expandido** (al pasar el cursor o hacer clic): ambos equipos con avatar, nombre y total, y cada titular con sus puntos y si está pendiente, jugando o terminado.
-- **Avisos de puntos:** cuando le suben o le bajan los puntos a un jugador de tu matchup, el notch lo muestra unos segundos (ver [Avisos de puntos](#avisos-de-puntos)).
-- **Barra de menú:** refrescar ahora, cambiar de liga, activar los avisos de puntos, elegir su forma, abrir al iniciar sesión y salir. Si tu pantalla principal no tiene notch, el marcador se muestra en el título del menú.
+- **Compact:** your avatar on the left of the notch and `my points – opponent's points` on the right, with one decimal.
+- **Expanded** (hover or click): both teams with avatar, name and total, and every starter with their points and whether they are yet to play, playing or done.
+- **Scoring alerts:** when a player in your matchup gains or loses points, the notch shows it for a few seconds (see [Scoring alerts](#scoring-alerts)).
+- **Menu bar:** refresh now, switch league, turn scoring alerts on or off, pick their style, open at login and quit. If your main display has no notch, the score shows in the menu bar title instead.
 
-![Vista compacta del notch: a la izquierda el avatar genérico del equipo y a la derecha el marcador 116.6 – 95.3 en verde, que indica que vas ganando](docs/images/notch.png)
+![Compact notch view: the generic team avatar on the left and the score 116.6 – 95.3 in green on the right, meaning you are winning](docs/images/notch.png)
 
-*Vista compacta en el notch: avatar del equipo a la izquierda (aquí el genérico que se muestra cuando no hay foto) y `mis puntos – puntos del rival` a la derecha, en verde cuando vas ganando.*
+*Compact notch view: team avatar on the left (here the generic one shown when there is no photo) and `my points – opponent's points` on the right, in green when you are winning.*
 
-![Vista expandida: dos columnas, "Your Team" con 116.6 puntos en verde y "Equipo 4" con 95.3, cada una con sus diez titulares, sus puntos y una marca de estado; al pie, "Actualizado hace 18 s"](docs/images/notch-expanded.png)
+![Expanded view: two columns, "Your Team" with 116.6 points in green and "Equipo 4" with 95.3, each with its ten starters, their points and a status mark; at the bottom, "Actualizado hace 18 s" (the screenshot was taken in Spanish)](docs/images/notch-expanded.png)
 
-*Vista expandida: ambos equipos con su total y cada titular con sus puntos y su estado (✓ terminado, ○ pendiente, ● jugando, – sin datos de su partido). Abajo, hace cuánto se actualizó. Las dos capturas son reales, de una liga de prueba.*
+*Expanded view: both teams with their total and every starter with their points and status (✓ done, ○ yet to play, ● playing, – no game data). At the bottom, how long ago it was updated. Both screenshots are real, from a test league.*
 
-## Avisos de puntos
+## Scoring alerts
 
-Cuando cambian los puntos de un jugador de tu matchup, el notch muestra una tarjeta de 3 s con el equipo que anotó y el cambio, por ejemplo `+6.4 Hurts` o `−2.0 Hurts`: en verde si te favorece y en rojo si favorece al rival. Si llegan varias a la vez salen una detrás de otra y el resto se resume como «+N más». Sin notch, el mismo texto sale en el título del menú de la barra, también 3 s por tarjeta.
+When a player in your matchup changes points, the notch shows a 3-second card with the team that scored and the change, for example `+6.4 Hurts` or `−2.0 Hurts`: green if it helps you, red if it helps your opponent. If several arrive at once they play one after another and the rest are summed up as "+N more". Without a notch, the same text shows in the menu bar title, also 3 s per card.
 
-- **Llegan con el retraso del marcador**, unos 60–120 s después de la jugada real: la app avisa cuando el total cambia, no cuando ocurre la jugada.
-- **No dicen qué jugada fue**, solo cuántos puntos cambió el jugador y a quién.
-- **Al arrancar, al cambiar de liga y tras un hueco de más de 10 minutos (por ejemplo, tras dormir el Mac más de ese tiempo) no sale ningún aviso**: la app toma ese marcador como punto de partida y avisa de los cambios siguientes.
-- **Si abres la vista expandida**, se descartan los avisos pendientes y no salen otros mientras esté abierta.
-- **Sin sonido ni vibración**, y no son notificaciones del sistema: viven dentro del notch.
-- **Cómo apagarlos o cambiarlos**, desde el menú de la barra: *Avisos de puntos* los activa o apaga (vienen activados), *Incluir al rival* decide si también avisan de los cambios del rival y *Forma del aviso* elige entre **Zonas** (el texto sale en las dos zonas junto al notch, que crecen hacia los lados; es la forma por defecto) y **Píldora** (una píldora baja del notch). El cambio se aplica en la siguiente tarjeta, sin reiniciar.
+- **They arrive with the score's delay**, about 60–120 s after the real play: the app alerts when the total changes, not when the play happens.
+- **They don't say what the play was**, only how many points the player changed and for whom.
+- **No alert is shown at launch, after switching league, or after a gap of more than 10 minutes** (for example, after the Mac sleeps that long): the app takes that score as its starting point and alerts on the changes that follow.
+- **If you open the expanded view**, pending alerts are dropped and no new ones show while it is open.
+- **No sound or vibration**, and they are not system notifications: they live inside the notch.
+- **How to turn them off or change them**, from the menu bar: *Scoring alerts* turns them on or off (on by default), *Include opponent* decides whether your opponent's changes also trigger alerts, and *Alert style* chooses between **Zones** (the text shows in the two areas beside the notch, which grow sideways; the default) and **Pill** (a pill drops down from the notch). The change applies from the next card, no restart needed.
 
-Las dos formas animan con un resorte suave y, con «Reducir movimiento» activado, cambian sin deslizar. Una tarjeta nunca debería quitarte el foco de lo que escribes ni bloquear clics hacia otras apps; esa comprobación con la app real escribiendo en otra app sigue pendiente (ver [`docs/manual-checks-notch.md`](docs/manual-checks-notch.md)).
+Both styles animate with a gentle spring and, with "Reduce motion" on, they change without sliding. A card never takes focus away from what you are typing or blocks clicks to other apps: this was checked by hand with the real app on a MacBook Air M5 13" (see [`docs/manual-checks-notch.md`](docs/manual-checks-notch.md)).
 
-> **Pendiente del humano:** todavía no hay una captura real de un aviso en el README, y no se incluye ninguna inventada. Se añadirá cuando se tome una con datos reales.
+## Requirements
 
-## Requisitos
+- macOS 14 or later, on an Apple Silicon Mac (the release is `arm64` only).
+- A Sleeper account with at least one NFL league in the current season. You only need your username; there are no passwords or sign-in.
 
-- macOS 14 o posterior, en un Mac con Apple Silicon (el release es solo `arm64`).
-- Una cuenta de Sleeper con al menos una liga de NFL en la temporada actual. Solo necesitas tu nombre de usuario; no hay contraseñas ni inicio de sesión.
+## Installation (unsigned build)
 
-## Instalación (versión sin firmar)
+Releases are published on [GitHub Releases](../../releases) as a `.zip` that is **not signed or notarized** (see [ADR 0004](docs/adr/0004-unsigned-sandboxed-distribution.md)), so macOS will show a warning the first time.
 
-Los releases se publican en [GitHub Releases](../../releases) como un `.zip` **sin firmar ni notarizar** (ver [ADR 0004](docs/adr/0004-unsigned-sandboxed-distribution.md)), así que macOS mostrará una advertencia la primera vez.
+1. Download `FantasyNotch-<version>.zip` from the release, unzip it and move `FantasyNotch.app` to `/Applications`.
+2. **Right-click the app → Open**, and confirm in the dialog.
+3. If macOS doesn't offer an *Open* button (common on macOS 15 or later), try to open it once, then go to **System Settings → Privacy & Security**, scroll to the message about FantasyNotch and click **Open Anyway**.
+4. On first launch, type your Sleeper username and pick your league. No restart needed.
 
-1. Descarga `FantasyNotch-<versión>.zip` del release, descomprímelo y mueve `FantasyNotch.app` a `/Applications`.
-2. Haz **clic derecho sobre la app → Abrir**, y confirma en el diálogo.
-3. Si macOS no ofrece el botón *Abrir* (en macOS 15 o posterior suele pasar), intenta abrirla una vez, y luego ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso sobre FantasyNotch y pulsa **Abrir de todos modos**.
-4. En el primer arranque, escribe tu usuario de Sleeper y elige la liga. La app no necesita reiniciarse.
+The app lives in the menu bar and doesn't appear in the Dock.
 
-La app vive en la barra de menú y no aparece en el Dock.
+## Building from source
 
-## Compilar desde el código
-
-Necesitas Xcode y [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+You need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
 bash scripts/verify.sh          # swift test + xcodegen + xcodebuild
-open FantasyNotch.xcodeproj     # después de verify.sh (o de `xcodegen generate`)
+open FantasyNotch.xcodeproj     # after verify.sh (or `xcodegen generate`)
 ```
 
-El proyecto de Xcode se genera desde `project.yml`; no se versiona. Para empaquetar un `.zip` local sin publicar nada: `bash scripts/package-release.sh --dry-run`.
+The Xcode project is generated from `project.yml` and is not checked in. To package a local `.zip` without publishing anything: `bash scripts/package-release.sh --dry-run`.
 
-## Cómo está hecho
+## How it's built
 
-- `App/`: la app SwiftUI (notch, menú de la barra, onboarding, ajustes, integración).
-- `Packages/SleeperKit/`: el cliente de Sleeper, la caché, el polling y la lógica de presentación. Se prueba con `swift test` sin la app.
-- Decisiones de diseño en [`docs/adr/`](docs/adr/) y especificación en [`docs/specs/001-mvp/`](docs/specs/001-mvp/).
+- `App/`: the SwiftUI app (notch, menu bar, onboarding, settings, integration).
+- `Packages/SleeperKit/`: the Sleeper client, cache, polling and presentation logic. Tested with `swift test`, without the app.
+- Design decisions in [`docs/adr/`](docs/adr/) and the specification in [`docs/specs/001-mvp/`](docs/specs/001-mvp/) (project docs are in Spanish).
 
-## Privacidad
+## Privacy
 
-- **Sin backend, sin cuentas, sin telemetría.** La app habla directamente con Sleeper desde tu Mac.
-- Lo único tuyo que guarda, en local, es tu nombre de usuario de Sleeper (que es público), tu ID de usuario y el ID de tu liga, en las preferencias de la app.
-- También guarda en disco una copia mínima del catálogo de jugadores de Sleeper (ID, nombre, posición y equipo) para no descargarlo más de una vez al día.
-- Se ejecuta con **App Sandbox** y solo con permiso de red saliente.
-- Se conecta solo a tres hosts de Sleeper: `api.sleeper.app` (API pública y documentada), `api.sleeper.com` (estado de los partidos; es un endpoint **no documentado** de Sleeper y puede cambiar sin aviso) y `sleepercdn.com` (el CDN público desde el que se cargan los avatares).
+- **No backend, no accounts, no telemetry.** The app talks to Sleeper directly from your Mac.
+- The only things of yours it stores, locally in the app's preferences, are your Sleeper username (which is public), your user ID and your league ID.
+- It also keeps a minimal on-disk copy of Sleeper's player catalog (ID, name, position and team) so it downloads it at most once a day.
+- It runs with **App Sandbox** and only outgoing network access.
+- It only connects to three Sleeper hosts: `api.sleeper.app` (the public, documented API), `api.sleeper.com` (game status; an **undocumented** Sleeper endpoint that may change without notice) and `sleepercdn.com` (the public CDN avatars are loaded from).
 
-## Limitaciones conocidas
+## Known limitations
 
-- El estado "en vivo" de un partido depende de ese endpoint no documentado, que puede cambiar sin aviso. El valor `in_game` sí se observó con partidos reales (2026-11-29); el reloj y el down & distance ni se usan ni se han verificado. Los casos en vivo de las pruebas unitarias siguen siendo sintéticos.
-- El marcador llega como mucho unos 64 s después de que Sleeper publique el cambio (medido el 2026-11-29 con partidos reales; ver «Frescura medida» en el [runbook](docs/runbook.md)). El retraso entre la jugada y los datos de Sleeper no se ha medido, así que los «hasta 2 minutos en el peor caso» siguen siendo teóricos en esa parte.
-- Los textos están solo en español por ahora.
+- A game's "live" status depends on that undocumented endpoint, which may change without notice. The `in_game` value was observed with real games (2026-11-29); the game clock and down & distance are neither used nor verified. The live cases in the unit tests are still synthetic.
+- The score arrives at most about 64 s after Sleeper publishes the change (measured on 2026-11-29 with real games; see "Frescura medida" in the [runbook](docs/runbook.md)). The delay between the play and Sleeper's data has not been measured, so the "up to 2 minutes in the worst case" is still theoretical for that part.
+- The pill's height under the notch has not been measured yet.
+- The interface is in English and Spanish and follows your macOS language.
 
-## Licencia
+## License
 
 [MIT](LICENSE) © 2026 FerVarg24.
