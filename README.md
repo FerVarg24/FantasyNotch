@@ -35,14 +35,23 @@ Both styles animate with a gentle spring and, with "Reduce motion" on, they chan
 
 ## Installation (unsigned build)
 
-Releases are published on [GitHub Releases](../../releases) as a `.zip` that is **not signed or notarized** (see [ADR 0004](docs/adr/0004-unsigned-sandboxed-distribution.md)), so macOS will show a warning the first time.
+Releases are published on [GitHub Releases](../../releases) as a `.zip` that is **not signed or notarized by Apple** (see [ADR 0004](docs/adr/0004-unsigned-sandboxed-distribution.md)). The first time you open it, macOS blocks it with *"Apple could not verify 'FantasyNotch' is free of malware…"*. That is expected for an unsigned app: you only need to allow it once.
 
-1. Download `FantasyNotch-<version>.zip` from the release, unzip it and move `FantasyNotch.app` to `/Applications`.
-2. **Right-click the app → Open**, and confirm in the dialog.
-3. If macOS doesn't offer an *Open* button (common on macOS 15 or later), try to open it once, then go to **System Settings → Privacy & Security**, scroll to the message about FantasyNotch and click **Open Anyway**.
-4. On first launch, type your Sleeper username and pick your league. No restart needed.
+1. In the latest release, under **Assets**, download **`FantasyNotch-<version>.zip`**. **Not** "Source code": that is the project's code, not the app.
+2. Double-click the zip. `FantasyNotch.app` appears right next to it. Drag it to **Applications**.
+3. Double-click the app. When macOS shows the warning, click **Done** (not "Move to Trash").
+4. Open **System Settings → Privacy & Security** and scroll down to **Security**. You'll see *"'FantasyNotch' was blocked to protect your Mac"*. Click **Open Anyway**, confirm with your password or Touch ID, then click **Open Anyway** once more.
+5. The **Connect your league** window opens: type your Sleeper username and pick your league.
 
-The app lives in the menu bar and doesn't appear in the Dock.
+After that the app lives in the **notch** and in the menu bar (🏈 icon). It has no Dock icon and no main window.
+
+**Didn't see "Open Anyway"?** Try opening the app again, click **Done**, and go back to Privacy & Security: the button only shows for a while after a blocked attempt. Or run this in Terminal, which removes the "downloaded from the internet" flag and opens the app:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/FantasyNotch.app && open /Applications/FantasyNotch.app
+```
+
+On macOS 14 you can also **right-click the app → Open**; since macOS 15 that shortcut no longer works.
 
 ## Building from source
 
