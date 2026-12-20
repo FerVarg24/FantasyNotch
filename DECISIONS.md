@@ -51,3 +51,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797473601 | FN-028 | El presentador posee detector+cola; ingiere siempre; show() vuelve cuando la tarjeta es visible | Why: ajustes por evento/tarjeta; sin saltar snapshots no hay rafaga al reactivar
 - 1797475249 | FN-029 | alerts es solo Debug y el runbook lo dice; sin captura, anotada como pendiente del humano | Why: los hechos salen del codigo y de PR 58/60/62, no de memoria
 - 1797786937 | FN-026 | primer release v0.2.0 desde main; ESPN a v0.3.0 con cookies en Llavero | Why: lista manual hecha por el humano: no roba el foco en MacBook Air M5 13; alto de pildora no medido
+- 1797788598 | FN-026 | sin atribucion a Claude (settings de usuario) | Why: clic derecho Abrir ya no funciona desde macOS 15; el humano se trabo al instalar
