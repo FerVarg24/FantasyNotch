@@ -2,43 +2,40 @@ import Foundation
 import os
 
 /// Refresca el matchup del usuario y publica `MatchupSnapshot` con una cadencia adaptativa (ADR 0003).
+/// Decide **cuándo** consultar; **qué** se consulta lo sabe su `ScoreSource` (ADR 0008).
 ///
-/// - Cadencia por `PollingMode`; nunca dos llamadas a `/matchups` con menos de 60 s entre sí.
+/// - Cadencia por `PollingMode`; nunca dos consultas del marcador (`ScoreSource.fetch`) con menos de 60 s entre sí.
 /// - Ante cualquier error: backoff ×2 con tope de 5 min (sin acortar nunca el intervalo normal) y, tras
 ///   2 refrescos fallidos seguidos, el último snapshot se reemite con `isStale = true`.
 /// - La consulta de `scores` (`GameWindowProviding`) tiene su propio mínimo de 60 s y backoff; tras 3 fallos seguidos `.live` baja a `.gameDay`.
+/// - Si la fuente devuelve `.halted`, se para: reemite el último snapshot con `isStale = true`, publica la razón en
+///   `statuses` y no consulta más hasta `resume(afterHalt: true)`.
 /// - `pause()`/`resume()` los llama quien conozca el sueño y el bloqueo de pantalla (FN-011); el poller no importa AppKit.
 /// - `snapshots` conserva solo el último valor sin consumir. Quien lo use debe llamar a `stop()` al terminar.
 public actor MatchupPoller {
     private enum State { case idle, running, paused, stopped }
 
-    private struct SlowData {
-        let week: Int
-        let rosters: [Roster]
-        let leagueUsers: [LeagueUser]
-        let players: [String: Player]
-        let fetchedAt: Date
-    }
-
     public nonisolated let snapshots: AsyncStream<MatchupSnapshot>
     private let continuation: AsyncStream<MatchupSnapshot>.Continuation
 
-    private let api: any SleeperAPI
-    private let leagueId: String
-    private let userId: String
-    private let resolver: any MatchupResolving
+    /// Paradas y reanudaciones. Como `snapshots`, conserva solo el último valor sin consumir y termina con `stop()`.
+    /// Entre los dos streams no hay orden garantizado: mientras el último estado sea `.halted`, manda la parada.
+    public nonisolated let statuses: AsyncStream<PollerStatus>
+    private let statusContinuation: AsyncStream<PollerStatus>.Continuation
+
+    private let source: any ScoreSource
     private let gameWindow: any GameWindowProviding
-    private let players: @Sendable () async throws -> [String: Player]
     private let clock: any PollingClock
 
     private var state = State.idle
+    /// Independiente de `state`: dormir y despertar el Mac pausa y reanuda, pero no levanta una parada.
+    private var haltReason: ScoreHaltReason?
     private var generation = 0
     private var loop: Task<Void, Never>?
     private var delayTask: Task<Void, Error>?
 
     private var mode = PollingMode.gameDay
     private var teamStates: [String: TeamPlayState] = [:]
-    private var slow: SlowData?
     private var lastMatchupsCall: Date?
     private var lastSnapshot: MatchupSnapshot?
     private var consecutiveFailures = 0
@@ -49,6 +46,22 @@ public actor MatchupPoller {
         private static let logger = Logger(subsystem: "com.fervarg.FantasyNotch", category: "poller")
     #endif
 
+    /// Poller de cualquier plataforma.
+    public init(
+        source: any ScoreSource,
+        gameWindow: any GameWindowProviding,
+        clock: any PollingClock = SystemPollingClock()
+    ) {
+        (snapshots, continuation) = AsyncStream.makeStream(
+            of: MatchupSnapshot.self, bufferingPolicy: .bufferingNewest(1))
+        (statuses, statusContinuation) = AsyncStream.makeStream(
+            of: PollerStatus.self, bufferingPolicy: .bufferingNewest(1))
+        self.source = source
+        self.gameWindow = gameWindow
+        self.clock = clock
+    }
+
+    /// Poller de Sleeper: crea por dentro su `SleeperScoreSource`.
     /// - Parameter players: normalmente `{ try await cache.players(using: api) }` (FN-006: máx. 1 descarga al día).
     public init(
         api: any SleeperAPI,
@@ -59,15 +72,11 @@ public actor MatchupPoller {
         players: @escaping @Sendable () async throws -> [String: Player],
         clock: any PollingClock = SystemPollingClock()
     ) {
-        (snapshots, continuation) = AsyncStream.makeStream(
-            of: MatchupSnapshot.self, bufferingPolicy: .bufferingNewest(1))
-        self.api = api
-        self.leagueId = leagueId
-        self.userId = userId
-        self.resolver = resolver
-        self.gameWindow = gameWindow
-        self.players = players
-        self.clock = clock
+        self.init(
+            source: SleeperScoreSource(
+                api: api, leagueId: leagueId, userId: userId, resolver: resolver, players: players, clock: clock),
+            gameWindow: gameWindow,
+            clock: clock)
     }
 
     // MARK: - Ciclo de vida
@@ -86,14 +95,25 @@ public actor MatchupPoller {
         invalidateLoop()
     }
 
-    /// Vuelve a refrescar de inmediato (respetando el mínimo de 60 s desde la última llamada a `/matchups`).
-    public func resume() {
+    /// Termina la pausa y refresca de inmediato (respetando el mínimo de 60 s desde la última consulta del marcador).
+    ///
+    /// - Parameter afterHalt: `true` levanta además una parada (`.halted`), y solo debe pasarlo quien haya arreglado
+    ///   la causa, p. ej. al renovar la sesión. El `resume()` de cada despertar del Mac no la levanta: volvería a
+    ///   consultar con una sesión ya rechazada. Si hay una pausa y una parada, `true` solo levanta la parada: la
+    ///   consulta espera a que termine la pausa.
+    public func resume(afterHalt: Bool = false) {
+        if afterHalt, haltReason != nil {
+            haltReason = nil
+            statusContinuation.yield(.polling)
+            if state == .running { launchLoop() }
+            return
+        }
         guard state == .paused else { return }
         state = .running
-        launchLoop()
+        if haltReason == nil { launchLoop() }
     }
 
-    /// Adelanta el próximo refresco. Si ya hay uno en curso o en espera del mínimo de 60 s, no hace nada.
+    /// Adelanta el próximo refresco. Si ya hay uno en curso, en espera del mínimo de 60 s, o está parado, no hace nada.
     public func refreshNow() {
         guard state == .running else { return }
         delayTask?.cancel()
@@ -105,6 +125,7 @@ public actor MatchupPoller {
         state = .stopped
         invalidateLoop()
         continuation.finish()
+        statusContinuation.finish()
     }
 
     // MARK: - Bucle
@@ -131,7 +152,7 @@ public actor MatchupPoller {
 
     private func run(generation id: Int) async {
         while isCurrent(id) {
-            await refresh()
+            await refresh(generation: id)
             guard isCurrent(id) else { return }
             await sleepUntilNextRefresh()
         }
@@ -163,43 +184,48 @@ public actor MatchupPoller {
 
     // MARK: - Refresco
 
-    private func refresh() async {
+    /// Tras `pause()` + `resume()` puede haber dos ciclos solapados. El que ya no es el vigente todavía puede traer un
+    /// marcador válido, pero no parar el poller (la sesión pudo renovarse entretanto) ni publicar nada si está parado.
+    private func refresh(generation id: Int) async {
         do {
-            try await refreshSlowDataIfNeeded()
+            let week: Int
+            switch try await source.prepare() {
+            case .ready(let current): week = current
+            case .halted(let reason): return halt(reason, generation: id)
+            }
             try Task.checkCancellation()  // un `pause()` durante la descarga no debe seguir llamando
-            guard let slow else { return }
-            await updateGameWindow(week: slow.week)
+            await updateGameWindow(week: week)
             try await acquireMatchupSlot()
             try Task.checkCancellation()
-            let matchups = try await api.matchups(leagueId: leagueId, week: slow.week)
-            let input = MatchupInput(
-                week: slow.week, userId: userId, rosters: slow.rosters, leagueUsers: slow.leagueUsers,
-                matchups: matchups, players: slow.players, teamStates: teamStates)
-            let resolved = try resolver.resolve(input)
-            consecutiveFailures = 0
-            if let resolved { publish(resolved) }
+            let outcome = try await source.fetch(week: week, teamStates: teamStates)
+            guard haltReason == nil else { return }
+            switch outcome {
+            case .snapshot(let resolved):
+                consecutiveFailures = 0
+                publish(resolved)
+            case .noMatchup:
+                consecutiveFailures = 0
+            case .halted(let reason):
+                halt(reason, generation: id)
+            }
         } catch is CancellationError {
             // Pausa o parada: no es un fallo.
         } catch {
+            guard haltReason == nil else { return }
             registerFailure()
         }
     }
 
-    /// Semana, rosters, usuarios y jugadores cambian despacio: se piden cada 30 min, no en cada tick.
-    private func refreshSlowDataIfNeeded() async throws {
-        let now = clock.now()
-        if let slow, now.timeIntervalSince(slow.fetchedAt) < PollingPolicy.slowRefreshInterval.timeInterval {
-            return
-        }
-        let state = try await api.nflState()
-        let rosters = try await api.rosters(leagueId: leagueId)
-        let leagueUsers = try await api.leagueUsers(leagueId: leagueId)
-        let players = try await players()
-        slow = SlowData(
-            week: state.week, rosters: rosters, leagueUsers: leagueUsers, players: players, fetchedAt: now)
+    private func halt(_ reason: ScoreHaltReason, generation id: Int) {
+        guard isCurrent(id) else { return }
+        haltReason = reason
+        consecutiveFailures = 0
+        invalidateLoop()
+        republishAsStale()
+        statusContinuation.yield(.halted(reason))
     }
 
-    /// Consulta `scores` con su propio mínimo y backoff, aparte del de `/matchups`: un `resume()`, un
+    /// Consulta `scores` con su propio mínimo y backoff, aparte del del marcador: un `resume()`, un
     /// `refreshNow()` o un tick no deben multiplicar las llamadas a un host de terceros. Mientras no toque
     /// consultar se reutiliza la última `GameWindow` (`mode` y `teamStates`). Si el proveedor falla se
     /// conserva el modo anterior, salvo que sean 3 fallos seguidos: sin confirmación de `scores` no se
@@ -231,7 +257,7 @@ public actor MatchupPoller {
         return min(base * pow(2, Double(windowFailures)), PollingPolicy.maxBackoff.timeInterval)
     }
 
-    /// Reserva el derecho a llamar a `/matchups`. Comprobar y reservar ocurren sin suspensión de por medio,
+    /// Reserva el derecho a consultar el marcador. Comprobar y reservar ocurren sin suspensión de por medio,
     /// así que dos refrescos solapados (p. ej. tras `pause()` + `resume()`) no pueden llamar a la vez.
     private func acquireMatchupSlot() async throws {
         let gap = PollingPolicy.minimumMatchupGap.timeInterval
@@ -260,7 +286,11 @@ public actor MatchupPoller {
 
     private func registerFailure() {
         consecutiveFailures += 1
-        guard consecutiveFailures == PollingPolicy.staleAfterFailures, let last = lastSnapshot else { return }
+        if consecutiveFailures == PollingPolicy.staleAfterFailures { republishAsStale() }
+    }
+
+    private func republishAsStale() {
+        guard let last = lastSnapshot else { return }
         let stale = MatchupSnapshot(
             week: last.week, me: last.me, opponent: last.opponent, fetchedAt: last.fetchedAt, isStale: true)
         lastSnapshot = stale
