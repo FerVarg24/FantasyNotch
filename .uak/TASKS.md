@@ -671,7 +671,7 @@ Format rules (the CLI parses them):
 - **Verify:** `test -s docs/manual-checks-notch.md && grep -q 'FN-027' docs/manual-checks-notch.md && grep -q 'FN-033' docs/manual-checks-notch.md`
 - **Next step:** Leer `docs/spikes/005-scoring-alert-form.md` §Lo que no se pudo medir y escribir un punto por cada cosa sin medir
 
-## FN-035 · Spike: API de ESPN con una liga de prueba, Llavero entre builds y estado de los partidos
+## FN-035 · Spike: API de ESPN con la liga real del humano, Llavero entre builds y estado de los partidos
 
 - **Type:** spike
 - **Priority:** P0
@@ -683,13 +683,13 @@ Format rules (the CLI parses them):
 - **Paths:** docs/spikes/006-espn-api.md
 - **Freeze-Allowed:** no
 - **Acceptance:**
-  - Con la liga de prueba que crea el humano (NFL, puntos cara a cara, draft hecho, privada) y su sesión pegada **solo en local**, se registra con evidencia: hosts y vistas que usa la web de ESPN para la liga, los equipos y sus dueños, el calendario y el marcador del periodo; cómo responde una liga privada sin sesión y con una sesión inválida (código y cuerpo); si la respuesta trae nombres, posiciones, puntos por titular, ranura de alineación y estado del partido de cada jugador; qué significa el periodo de puntuación en playoffs de dos semanas; cuánto cachea ESPN (dos consultas seguidas)
+  - Con una liga real del humano en la que está en playoffs (NFL, puntos cara a cara, privada). **La sesión no pasa por el chat ni por ningún archivo:** el humano la guarda él mismo en el Llavero (`security add-generic-password` pidiendo el valor de forma interactiva), y los scripts del spike la leen de ahí sin imprimirla nunca (AGENTS §1.5). Se registra con evidencia: hosts y vistas que usa la web de ESPN para la liga, los equipos y sus dueños, el calendario y el marcador del periodo; cómo responde una liga privada sin sesión y con una sesión inválida (código y cuerpo); si la respuesta trae nombres, posiciones, puntos por titular, ranura de alineación y estado del partido de cada jugador; qué significa el periodo de puntuación en playoffs de dos semanas; cuánto cachea ESPN (dos consultas seguidas)
   - Si no hay partidos en vivo para la liga, se dice, se usan semanas ya jugadas y los casos en vivo quedan como sintéticos
   - Llavero: se guarda un ítem con un build de Release con sandbox y se lee con **otro** build hecho por separado con `scripts/package-release.sh`; se anota si macOS pide permiso, deniega o lo deja leer
   - Las respuestas crudas se guardan **fuera del repositorio** (`~/Documents/FantasyNotch-recordings/espn/`); al repositorio solo va el documento, sin cookies, IDs reales ni nombres reales. No se versiona código del prototipo
   - El documento termina con líneas `Decisión: hosts …`, `Decisión: estado de partidos ESPN|Sleeper` y `Decisión: Llavero entre builds sí|no`, y lo que no se pudo medir se declara
 - **Verify:** `test -s docs/spikes/006-espn-api.md && grep -q '^Decisión: hosts' docs/spikes/006-espn-api.md && grep -q '^Decisión: estado de partidos' docs/spikes/006-espn-api.md && grep -q '^Decisión: Llavero' docs/spikes/006-espn-api.md`
-- **Next step:** Escribir en `docs/spikes/006-espn-api.md` las preguntas medibles del spike, cada una con cómo se mide, y pedir al humano el ID de la liga de prueba
+- **Next step:** Escribir en `docs/spikes/006-espn-api.md` las preguntas medibles del spike, cada una con cómo se mide, y pedir al humano el ID de su liga y que guarde la sesión en el Llavero
 
 ## FN-036 · Refactor: `ScoreSource` y parada en `MatchupPoller`, sin cambiar Sleeper
 
@@ -886,7 +886,7 @@ Format rules (the CLI parses them):
   - Primera pantalla: elegir Sleeper o ESPN; el flujo de Sleeper no cambia
   - ESPN: campo para la URL o el ID de la liga, pantalla para pegar `espn_s2` y `SWID` con instrucciones cortas para Safari y Chrome y un enlace a la guía de `docs/`, y lista de equipos con el preseleccionado
   - Los campos de la sesión son seguros (no se muestran en claro por defecto) y no se copian a ningún sitio; los errores salen inline, como en Sleeper
-  - Funciona con VoiceOver y con teclado; textos en es y en; se prueba en el Mac con la liga de prueba y se anota en el PR
+  - Funciona con VoiceOver y con teclado; textos en es y en; se prueba en el Mac con la liga del humano y se anota en el PR
 - **Verify:** `bash scripts/verify.sh`
 - **Next step:** Escribir un test que falle en `ESPNOnboardingViewModel` para el estado que muestra la pantalla de la sesión, y construir la vista contra él
 

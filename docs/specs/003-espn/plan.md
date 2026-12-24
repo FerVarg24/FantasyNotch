@@ -85,7 +85,7 @@ Es un área sensible por el secreto y las llamadas externas: `security-reviewer`
 
 ## Rollout and rollback
 - **Sin flag:** es una app de escritorio sin servidor. ESPN llega con v0.3.0, como un release normal (runbook §Cortar un release).
-- **Promoción:** antes del tag, la prueba de humo del runbook también para ESPN, con la liga de prueba: conectar, ver el marcador, renovar y olvidar la sesión.
+- **Promoción:** antes del tag, la prueba de humo del runbook también para ESPN, con la liga del humano: conectar, ver el marcador, renovar y olvidar la sesión.
 - **Rollback:** se baja v0.2.0. Sleeper sigue funcionando (`settingsVersion` 1), una configuración de ESPN pasa por el onboarding, y el ítem del Llavero que queda se borra a mano según el runbook.
 - **Si la API de ESPN cambia después del release:** la app se detiene con «ESPN cambió su respuesta» (spec), y hace falta una versión nueva. No hay arreglo en remoto.
 
@@ -97,7 +97,7 @@ En `.uak/TASKS.md`, cada una empieza con un test que falla (o con las preguntas 
 
 | ID | Qué | Depende de |
 |---|---|---|
-| FN-035 | Spike: API de ESPN con la liga de prueba, Llavero con dos builds, estado de los partidos | — (necesita la liga del humano) |
+| FN-035 | Spike: API de ESPN con la liga real del humano (en playoffs), Llavero con dos builds, estado de los partidos | — (necesita la liga del humano) |
 | FN-036 | Refactor: `ScoreSource` y parada en `MatchupPoller`, sin cambiar Sleeper | — |
 | FN-041 | Ajustes por plataforma (`platform`, `espn*`, `settingsVersion` 1/2) y downgrade comprobado | — |
 | FN-037 | Contrato de ESPN: target `ESPNKit`/`ESPNKitMocks`, `ESPNAPI`, modelos, fixtures anonimizados | FN-035 |
