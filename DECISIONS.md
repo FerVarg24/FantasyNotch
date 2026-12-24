@@ -56,3 +56,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798076506 | FN-035 | hosts lm-api-reads + logos mystique-api/g.espncdn; estado de partidos de ESPN (provisional); Llavero entre builds: no | Why: 401 igual con y sin sesion; filtro baja 1.1MB a 67KB y 304 con etag; v2 bloquea con dialogo; DP keychain -34018
 - 1798077135 | FN-035 | aceptar dialogo del Llavero tras actualizar, respaldo repegar sesion (fer) | Why: DP keychain -34018 sin firma Apple; ACL legacy pide contrasena del Mac con cada CDHash nuevo, incluso con cert propio no confiable
 - 1798084992 | FN-036 | prepare()+fetch(); la parada solo se levanta con resume(afterHalt: true) | Why: la semana hace falta antes del turno de 60 s; AppModel llama a resume() en cada despertar
+- 1798111679 | deadline lease/FN-035/1798091535 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
