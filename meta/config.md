@@ -1,5 +1,5 @@
 # Verifiable config
-Config-Source: f4cb239d051ee629edd6a2854f6874f6f12e85fd
+Config-Source: d8106737ba63e8756214ca422ad632d7215bc927
 Backlog-Proposed-Epoch: 1792778673
 Backlog-Approved: yes
 Autonomy: yes
