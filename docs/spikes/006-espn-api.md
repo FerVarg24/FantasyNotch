@@ -68,7 +68,11 @@ Dos binarios desechables con el mismo código salvo una constante (`CDHash` `3f6
   - una versión nueva de la app provoca un diálogo de macOS al leer la sesión, y **la lectura bloquea**, así que nunca va en el hilo principal y lleva tiempo límite;
   - la cota de `espn_s2` debe admitir al menos 320 caracteres con margen amplio.
 
-  ADR 0007 tiene que elegir entre aceptar el diálogo tras cada actualización o pedir la sesión otra vez. Lo decide el humano con lo que vio en el diálogo.
+  **Decisión del humano (fer, 2026-12-24):**
+  - **Se acepta el diálogo tras cada actualización.** Antes de leer la sesión la primera vez después de actualizar, la app avisa de que macOS pedirá la contraseña del Mac y de que conviene pulsar «Permitir siempre». La guía lo muestra con una captura.
+  - **El respaldo es volver a pegar la sesión.** Si el usuario pulsa «Denegar» o la lectura falla, la app lo trata como sesión caducada y ofrece «Renovar sesión de ESPN…».
+
+  FN-039 lo implementa y actualiza ADR 0007, y FN-044 añade el aviso.
 - **FN-040:** titulares = ranuras distintas de 20 y 21; los puntos salen de `appliedStatTotal` y de `totalPoints`/`totalPointsLive`, que se confirman en vivo.
 - **FN-042:** la ventana de juego y el estado de cada jugador salen de `proTeamSchedules_wl`, cacheado como mucho una vez cada pocas horas porque es igual para todos. A Sleeper no se le consulta nada.
 
@@ -81,4 +85,5 @@ Dos binarios desechables con el mismo código salvo una constante (`CDHash` `3f6
 
 Decisión: hosts lm-api-reads.fantasy.espn.com (API) · mystique-api.fantasy.espn.com y g.espncdn.com (solo logos) · nunca fantasy.espn.com/apis ni fan.api.espn.com
 Decisión: estado de partidos ESPN (proTeamSchedules_wl: fecha y statsOfficial por equipo; provisional hasta medir el retraso de statsOfficial en vivo, y si es excesivo, los teamStates públicos de Sleeper)
+Decisión: tras actualizar, aceptar el diálogo del Llavero y, si se deniega, volver a pegar la sesión (fer, 2026-12-24)
 Decisión: Llavero entre builds no (la versión nueva provoca un diálogo de macOS que pide la contraseña del Mac y la lectura bloquea; ni un certificado propio estable lo evita, y el de protección de datos no está disponible sin firma de Apple)
