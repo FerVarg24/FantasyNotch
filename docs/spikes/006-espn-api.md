@@ -52,7 +52,7 @@ Origen de cada dato: **log** (lo dijo un comando), **humano** (lo vio el autor) 
 
 ### 7. Llavero entre builds (log)
 Dos binarios desechables con el mismo código salvo una constante (`CDHash` `3f6f06c8…` y `f5a69c80…`), firmados ad-hoc con `com.apple.security.app-sandbox` y `network.client`, igual que la app (ADR 0004):
-- **Llavero clásico:** la versión 1 guarda (`OSStatus 0`) y lee (`OSStatus 0`). **La versión 2 se queda bloqueada al leer el ítem de la versión 1**, aunque se pidió sin interfaz (`kSecUseAuthenticationUIFail`). La prueba se cortó a los 60 s. Casi seguro es el diálogo de macOS que pide permiso para que otra app use el ítem. Qué dice exactamente y qué pasa al pulsar «Permitir siempre» o «Denegar» queda **pendiente de lo que vea el humano**.
+- **Llavero clásico:** la versión 1 guarda (`OSStatus 0`) y lee (`OSStatus 0`). **La versión 2 se queda bloqueada al leer el ítem de la versión 1**, aunque se pidió sin interfaz (`kSecUseAuthenticationUIFail`). La prueba se cortó a los 60 s. El autor vio el diálogo (humano): *«spikekc quiere usar tu información confidencial almacenada en "com.fervarg.FantasyNotch.spike-kc" en tu llavero. Para permitirlo, ingresa la contraseña del llavero "Inicio de sesión"»*, con los botones **Permitir siempre**, **Denegar** y **Permitir**. No pulsó nada mientras duró la prueba. **Tras cada actualización, la app pediría la contraseña del Mac para leer la sesión**, y «Permitir siempre» solo duraría hasta la siguiente actualización (cálculo: la lista de apps de confianza del ítem guarda la firma de la versión que lo creó).
 - **Llavero de protección de datos** (`kSecUseDataProtectionKeychain`): guardar da **`-34018` (`errSecMissingEntitlement`)**. Sin firma de desarrollador no está disponible.
 - **Herramientas:** el prompt de `security add-generic-password … -w` **trunca lo que se pega a 128 caracteres**: se enviaron 200 por un pty y se guardaron 128. Un `espn_s2` real mide 320. La guía y el runbook nunca deben recomendar ese prompt.
 
@@ -74,7 +74,7 @@ Dos binarios desechables con el mismo código salvo una constante (`CDHash` `3f6
 ## Lo que no se pudo medir
 - **Puntos en vivo:** cada cuánto cambian `totalPointsLive` y `appliedStatTotal`, la frescura de ESPN respecto a la jugada y el retraso de `statsOfficial` tras el final. El primer partido del periodo 16 empieza unas 23 h después de este sondeo, así que necesita una grabación durante los partidos.
 - **Playoffs de dos semanas:** esta liga usa periodos de una semana.
-- **El diálogo del Llavero:** su texto y lo que ocurre al permitir o denegar, en un build de Release de la app real con `scripts/package-release.sh`. Se probó con binarios de prueba de la misma firma y sandbox, no con la app.
+- **El diálogo del Llavero con la app real:** se vio con binarios de prueba con la misma firma y sandbox, no con un build de Release de la app hecho con `scripts/package-release.sh`. Tampoco se probó qué pasa al pulsar «Permitir siempre» y luego actualizar otra vez.
 - **Cuánto dura una sesión** de ESPN antes de caducar.
 - **Una liga pública:** no se probó; la del autor es privada.
 
