@@ -54,3 +54,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797788598 | FN-026 | sin atribucion a Claude (settings de usuario) | Why: clic derecho Abrir ya no funciona desde macOS 15; el humano se trabo al instalar
 - 1798073927 | FN-026 | sesion ESPN pegada y en Llavero; ESPNKit en el paquete actual; settingsVersion 1 Sleeper / 2 ESPN | Why: asesor en el cierre del plan: init del poller intacto, redirects cortados antes, validar lo pegado
 - 1798076506 | FN-035 | hosts lm-api-reads + logos mystique-api/g.espncdn; estado de partidos de ESPN (provisional); Llavero entre builds: no | Why: 401 igual con y sin sesion; filtro baja 1.1MB a 67KB y 304 con etag; v2 bloquea con dialogo; DP keychain -34018
+- 1798077135 | FN-035 | aceptar dialogo del Llavero tras actualizar, respaldo repegar sesion (fer) | Why: DP keychain -34018 sin firma Apple; ACL legacy pide contrasena del Mac con cada CDHash nuevo, incluso con cert propio no confiable
