@@ -670,3 +670,242 @@ Format rules (the CLI parses them):
   - Cita el spike por sección y no repite sus datos
 - **Verify:** `test -s docs/manual-checks-notch.md && grep -q 'FN-027' docs/manual-checks-notch.md && grep -q 'FN-033' docs/manual-checks-notch.md`
 - **Next step:** Leer `docs/spikes/005-scoring-alert-form.md` §Lo que no se pudo medir y escribir un punto por cada cosa sin medir
+
+## FN-035 · Spike: API de ESPN con una liga de prueba, Llavero entre builds y estado de los partidos
+
+- **Type:** spike
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Open questions · `docs/specs/003-espn/plan.md` §Design · ADR 0007, ADR 0008
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-037, FN-039, FN-042
+- **Paths:** docs/spikes/006-espn-api.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con la liga de prueba que crea el humano (NFL, puntos cara a cara, draft hecho, privada) y su sesión pegada **solo en local**, se registra con evidencia: hosts y vistas que usa la web de ESPN para la liga, los equipos y sus dueños, el calendario y el marcador del periodo; cómo responde una liga privada sin sesión y con una sesión inválida (código y cuerpo); si la respuesta trae nombres, posiciones, puntos por titular, ranura de alineación y estado del partido de cada jugador; qué significa el periodo de puntuación en playoffs de dos semanas; cuánto cachea ESPN (dos consultas seguidas)
+  - Si no hay partidos en vivo para la liga, se dice, se usan semanas ya jugadas y los casos en vivo quedan como sintéticos
+  - Llavero: se guarda un ítem con un build de Release con sandbox y se lee con **otro** build hecho por separado con `scripts/package-release.sh`; se anota si macOS pide permiso, deniega o lo deja leer
+  - Las respuestas crudas se guardan **fuera del repositorio** (`~/Documents/FantasyNotch-recordings/espn/`); al repositorio solo va el documento, sin cookies, IDs reales ni nombres reales. No se versiona código del prototipo
+  - El documento termina con líneas `Decisión: hosts …`, `Decisión: estado de partidos ESPN|Sleeper` y `Decisión: Llavero entre builds sí|no`, y lo que no se pudo medir se declara
+- **Verify:** `test -s docs/spikes/006-espn-api.md && grep -q '^Decisión: hosts' docs/spikes/006-espn-api.md && grep -q '^Decisión: estado de partidos' docs/spikes/006-espn-api.md && grep -q '^Decisión: Llavero' docs/spikes/006-espn-api.md`
+- **Next step:** Escribir en `docs/spikes/006-espn-api.md` las preguntas medibles del spike, cada una con cómo se mide, y pedir al humano el ID de la liga de prueba
+
+## FN-036 · Refactor: `ScoreSource` y parada en `MatchupPoller`, sin cambiar Sleeper
+
+- **Type:** refactor
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/plan.md` §Design (Restricción del refactor), §Contracts · ADR 0008 · ADR 0003
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-042, FN-044
+- **Follow-up of:** FN-008
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Polling/ScoreSource.swift, Packages/SleeperKit/Sources/SleeperKit/Polling/SleeperScoreSource.swift, Packages/SleeperKit/Sources/SleeperKit/Polling/MatchupPoller.swift, Packages/SleeperKit/Tests/SleeperKitTests/Polling/ScoreSourcePollerTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Publica el contrato `ScoreSource` y `ScoreFetchOutcome` (`.snapshot`, `.noMatchup(week:)`, `.halted(.sessionRejected | .unrecognizedResponse)`): los errores transitorios se lanzan y los terminales se devuelven
+  - `MatchupPoller` conserva su `init(api:leagueId:userId:resolver:gameWindow:players:clock:)`, que por dentro crea `SleeperScoreSource`, y gana un `init` que recibe cualquier `ScoreSource`
+  - `MatchupPollerTests` y el resto de la suite pasan **sin cambiar ningún test existente**
+  - Tests nuevos con una fuente falsa y el reloj falso: un error transitorio aplica el backoff de siempre; `.halted` publica el estado de parada y no hay ninguna consulta más hasta `resume()`; `.noMatchup` se comporta como hoy la semana sin matchup
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: con una fuente falsa que devuelve `.halted(.sessionRejected)`, el poller publica la parada y no vuelve a llamar a la fuente aunque avance el reloj
+
+## FN-041 · Ajustes por plataforma y downgrade a v0.2.0 comprobado
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 4 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Actualización desde v0.2.0 · `docs/specs/003-espn/plan.md` §Data and migrations · ADR 0008
+- **Depends on:** None
+- **Uses contract:** None
+- **Related:** FN-043, FN-044
+- **Follow-up of:** FN-010
+- **Paths:** Packages/SleeperKit/Sources/SleeperKit/Onboarding/SettingsStore.swift, Packages/SleeperKit/Tests/SleeperKitTests/Onboarding/SettingsStoreTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Claves `platform` (ausente equivale a `sleeper`), `espnLeagueId`, `espnTeamId` y `espnSeason`; Sleeper se guarda con `settingsVersion = 1` y ESPN con `2`; `isConfigured` se evalúa por plataforma y acepta las versiones 1 y 2
+  - Una configuración escrita por v0.2.0 (solo claves de Sleeper y versión 1) sigue configurada sin onboarding; pasar de Sleeper a ESPN y al revés no borra las claves de la otra plataforma
+  - `OnboardingViewModelTests` y el resto de la suite pasan sin cambiar ningún test existente
+  - **Comprobación real del downgrade:** con el `.zip` publicado de v0.2.0 y una configuración de versión 2 escrita con `defaults`, esa versión abre el onboarding sin fallar; se anota en el PR con la salida
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: una configuración con `platform = espn`, `espnLeagueId`, `espnTeamId` y `settingsVersion = 2` cuenta como configurada
+
+## FN-037 · Contrato de ESPN: target `ESPNKit`, `ESPNAPI`, modelos y fixtures anonimizados
+
+- **Type:** contract
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/plan.md` §Contracts, §Threat model · ADR 0008 · `docs/spikes/006-espn-api.md`
+- **Depends on:** FN-035
+- **Uses contract:** None
+- **Related:** FN-038, FN-040, FN-042, FN-043
+- **Follow-up of:** FN-001
+- **Paths:** Packages/SleeperKit/Package.swift, project.yml, Packages/SleeperKit/Sources/ESPNKit/API/ESPNAPI.swift, Packages/SleeperKit/Sources/ESPNKit/API/Models/, Packages/SleeperKit/Sources/ESPNKitMocks/, Packages/SleeperKit/Tests/ESPNKitTests/ModelDecodingTests.swift, Packages/SleeperKit/Tests/ESPNKitTests/FixtureAnonymizationTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Targets `ESPNKit` (depende de `SleeperKit`), `ESPNKitMocks` y `ESPNKitTests` en el paquete actual; la app depende de `ESPNKit` en `project.yml`; `swift test --package-path Packages/SleeperKit` los incluye sin cambiar el `Verify`
+  - Protocolo `ESPNAPI` y modelos `Codable` con lo que el spike vio, y `ESPNAPIError` con los casos de `plan.md` §Contracts; ningún host, vista ni campo que el spike no haya visto
+  - Fixtures de ESPN en `ESPNKitMocks` a partir de las respuestas del spike, anonimizados: nombres de equipo y jugador ficticios, IDs de liga y dueños falsos, `SWID` de ejemplo, ninguna cookie; `MockESPNAPI` los sirve
+  - `FixtureAnonymizationTests` falla si algún fixture contiene algo con forma de `espn_s2`, un `SWID` distinto del de ejemplo o un nombre de la lista de anonimización
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: el fixture de la liga de ejemplo se decodifica en los modelos de `ESPNKit` con sus equipos y su calendario
+
+## FN-038 · `LiveESPNAPI`: lista de hosts, cookies solo a ESPN y redirects cortados
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Consultas a ESPN · `docs/specs/003-espn/plan.md` §Threat model · ADR 0007
+- **Depends on:** FN-037
+- **Uses contract:** FN-037
+- **Related:** FN-042
+- **Paths:** Packages/SleeperKit/Sources/ESPNKit/API/LiveESPNAPI.swift, Packages/SleeperKit/Sources/ESPNKit/API/ESPNHosts.swift, Packages/SleeperKit/Tests/ESPNKitTests/LiveESPNAPITests.swift, Packages/SleeperKit/Tests/ESPNKitTests/ESPNStubURLProtocol.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Lista fija de hosts en `ESPNHosts` (la del spike); solo `https`; ninguna petición a otro host
+  - Sesión efímera con `httpCookieStorage = nil` y `httpShouldSetCookies = false`; la cabecera `Cookie` solo se añade si el host está en la lista
+  - Un redirect cuyo destino no está en la lista se corta **antes** de seguirlo; test con stub: 302 hacia otro host y **ninguna** segunda petición, y ninguna petición registrada lleva `Cookie` fuera de la lista
+  - Tiempos de espera y límite de 20 MB como `LiveSleeperAPI`; los códigos se traducen a `ESPNAPIError` según el spike (sesión necesaria, sesión rechazada, no encontrada, 429, 5xx, decodificación); los logs no llevan ID de liga, nombres ni cookies
+  - Revisión de `security-reviewer` en el PR
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: con un stub que responde 302 hacia un host fuera de la lista, la petición falla y el stub no recibe una segunda petición
+
+## FN-039 · `ESPNCredentials` y sesión de ESPN en el Llavero
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 5 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Sesión de ESPN · `docs/specs/003-espn/plan.md` §Contracts, §Threat model · ADR 0007
+- **Depends on:** FN-035, FN-037
+- **Uses contract:** FN-037
+- **Related:** FN-042, FN-043, FN-044
+- **Paths:** Packages/SleeperKit/Sources/ESPNKit/Session/, Packages/SleeperKit/Tests/ESPNKitTests/Session/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ESPNCredentials(espnS2:swid:)` rechaza `SWID` sin forma `{GUID}` y `espn_s2` con espacios, CR, LF, `;`, `,`, vacío o demasiado largo; tabla de casos en los tests
+  - Protocolo `ESPNSessionStoring` (`load`, `save`, `delete`, `deleteAll`) con `InMemoryESPNSessionStore` para los tests y `KeychainESPNSessionStore`: contraseña genérica, servicio propio de la app, cuenta igual al ID de liga, accesible con el Mac desbloqueado y solo en este dispositivo, sin iCloud
+  - Un ítem ilegible (acceso denegado, borrado) se lee como `nil`, nunca como error que reintente en bucle; el comportamiento entre builds sigue la `Decisión: Llavero` del spike y, si es «no», ADR 0007 lo dice en Consequences
+  - Los tests no tocan el Llavero real; una comprobación manual con el build de Release queda anotada en el PR
+  - Revisión de `security-reviewer` en el PR
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: `ESPNCredentials` con un `espn_s2` que contiene `\r\n` no se crea
+
+## FN-040 · `ESPNMatchupMapper`: de la respuesta de ESPN a `MatchupSnapshot`
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Marcador · `docs/spikes/006-espn-api.md`
+- **Depends on:** FN-037
+- **Uses contract:** FN-037
+- **Related:** FN-042
+- **Paths:** Packages/SleeperKit/Sources/ESPNKit/Domain/ESPNMatchupMapper.swift, Packages/SleeperKit/Tests/ESPNKitTests/ESPNMatchupMapperTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Con los fixtures de FN-037: mi equipo (por `espnTeamId`) y el rival del periodo actual, sus totales, y cada titular (sin banca ni lesionados) con nombre, posición, puntos y estado pendiente, jugando o terminado
+  - Sin matchup en el periodo (bye, eliminado de playoffs) da «sin matchup», como con Sleeper; los playoffs de dos semanas siguen lo que encontró el spike
+  - El logo solo se usa si su host está en la lista de ESPN; si no, `avatarURL = nil` y sale el avatar genérico
+  - Una liga que no es de puntos cara a cara se detecta y da un error claro, sin snapshot
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: con el fixture del periodo de ejemplo, el snapshot tiene mi total y el del rival que muestra el fixture
+
+## FN-042 · `ESPNScoreSource` y ventana de juego para ESPN
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Consultas a ESPN, §Sesión de ESPN · `docs/specs/003-espn/plan.md` §Design, §Threat model (Denial of service)
+- **Depends on:** FN-036, FN-038, FN-039, FN-040
+- **Uses contract:** FN-036, FN-037, FN-039
+- **Related:** FN-044
+- **Paths:** Packages/SleeperKit/Sources/ESPNKit/ESPNScoreSource.swift, Packages/SleeperKit/Sources/ESPNKit/ESPNGameWindow.swift, Packages/SleeperKit/Tests/ESPNKitTests/ESPNScoreSourceTests.swift
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ESPNScoreSource` implementa `ScoreSource` con `ESPNAPI`, `ESPNSessionStoring` y `ESPNMatchupMapper`; la sesión rechazada o ilegible devuelve `.halted(.sessionRejected)` y una respuesta que no se decodifica `.halted(.unrecognizedResponse)`
+  - La ventana de juego sigue la `Decisión: estado de partidos` del spike: datos de ESPN o los `teamStates` públicos de Sleeper, sin enviar a Sleeper nada del usuario
+  - Con reloj falso y `MockESPNAPI` que cuenta llamadas: ≤ 1 consulta por minuto en vivo, intervalos largos fuera de juego, backoff ante 429/5xx y **ninguna** llamada después de una parada
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: con `MockESPNAPI` respondiendo sesión rechazada, `fetch` devuelve `.halted(.sessionRejected)` y no reintenta
+
+## FN-043 · Lógica del onboarding de ESPN: liga, sesión y equipo
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Elegir plataforma y conectar la liga · ADR 0007
+- **Depends on:** FN-037, FN-039, FN-041
+- **Uses contract:** FN-037, FN-039
+- **Related:** FN-045
+- **Paths:** Packages/SleeperKit/Sources/ESPNKit/Onboarding/, Packages/SleeperKit/Tests/ESPNKitTests/Onboarding/
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `ESPNLeagueInput` saca el ID de liga de una URL de ESPN o de un número; sin ID da error inline y no hay ninguna petición
+  - `ESPNOnboardingViewModel`: liga pública → lista de equipos sin pedir sesión; liga privada → pide la sesión, valida con `ESPNCredentials` y reintenta; liga no encontrada, de otro deporte o temporada, o que no es de puntos cara a cara → error específico sin guardar nada; sin red → el mismo error que Sleeper
+  - Lista los equipos y preselecciona el del dueño que coincide con el `SWID`; al elegir guarda los ajustes de ESPN (FN-041) y la sesión en `ESPNSessionStoring`
+  - Un test verifica que tras el onboarding `UserDefaults` no contiene `espn_s2` ni `SWID`
+  - Revisión de `security-reviewer` en el PR
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: `ESPNLeagueInput` saca el ID de una URL de liga de ESPN de ejemplo y rechaza un texto sin ID
+
+## FN-044 · App: marcador por plataforma, estados de parada y menú de la sesión
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 d
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Marcador, §Sesión de ESPN, §Consultas a ESPN · ADR 0007, ADR 0008
+- **Depends on:** FN-042, FN-043
+- **Uses contract:** FN-036, FN-039
+- **Related:** FN-045, FN-046
+- **Follow-up of:** FN-011
+- **Paths:** App/AppModel/AppModel.swift, App/MenuBar/MenuBarContent.swift, Packages/SleeperKit/Sources/SleeperKit/Integration/AppPhase.swift, Packages/SleeperKit/Tests/SleeperKitTests/Integration/AppPhaseHaltTests.swift, App/Localizable.xcstrings
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `AppModel` arranca el poller de Sleeper o el de ESPN según `platform`; la presentación y los avisos de puntos no cambian
+  - `AppPhase` gana los estados «sesión de ESPN caducada» y «ESPN cambió su respuesta»: el notch y el menú los muestran y el último marcador queda como desactualizado; tests de la lógica en `AppPhaseHaltTests`
+  - Menú: «Renovar sesión de ESPN…» (reemplaza la sesión y reanuda sin cambiar de liga) y «Olvidar sesión de ESPN» (la borra del Llavero), solo con una liga de ESPN activa
+  - Al arrancar, si `platform` no es `espn`, se borran los ítems de ESPN del Llavero; al cambiar a Sleeper, también
+  - Textos nuevos en es y en; `App/FantasyNotch.entitlements` no cambia
+  - Revisión de `security-reviewer` en el PR
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle: un poller parado por `.sessionRejected` deja `AppPhase` en «sesión de ESPN caducada»
+
+## FN-045 · App: pantallas del onboarding de ESPN
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 6 h
+- **Rubric / Spec:** `docs/specs/003-espn/spec.md` §Elegir plataforma y conectar la liga, §Non-functional (Accesibilidad) · ADR 0007
+- **Depends on:** FN-044
+- **Uses contract:** FN-043
+- **Related:** FN-046
+- **Follow-up of:** FN-010
+- **Paths:** App/Onboarding/OnboardingView.swift, App/Onboarding/ESPNOnboardingView.swift, App/Localizable.xcstrings
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Primera pantalla: elegir Sleeper o ESPN; el flujo de Sleeper no cambia
+  - ESPN: campo para la URL o el ID de la liga, pantalla para pegar `espn_s2` y `SWID` con instrucciones cortas para Safari y Chrome y un enlace a la guía de `docs/`, y lista de equipos con el preseleccionado
+  - Los campos de la sesión son seguros (no se muestran en claro por defecto) y no se copian a ningún sitio; los errores salen inline, como en Sleeper
+  - Funciona con VoiceOver y con teclado; textos en es y en; se prueba en el Mac con la liga de prueba y se anota en el PR
+- **Verify:** `bash scripts/verify.sh`
+- **Next step:** Escribir un test que falle en `ESPNOnboardingViewModel` para el estado que muestra la pantalla de la sesión, y construir la vista contra él
+
+## FN-046 · Documentación de ESPN: guía de la sesión, README, CHANGELOG 0.3.0 y runbook
+
+- **Type:** docs
+- **Priority:** P1
+- **Estimate:** 3 h
+- **Rubric / Spec:** `docs/specs/003-espn/plan.md` §Observability, §Rollout and rollback · ADR 0007
+- **Depends on:** FN-045
+- **Uses contract:** None
+- **Related:** FN-044
+- **Follow-up of:** FN-029
+- **Paths:** docs/espn-session.md, docs/images/espn/, README.md, CHANGELOG.md, docs/runbook.md
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - `docs/espn-session.md`: cómo copiar `espn_s2` y `SWID` en Safari y en Chrome, paso a paso, con capturas que toma el humano (ninguna con cookies reales visibles), qué hacer cuando caduca y cómo olvidarla
+  - README en inglés: ESPN en requisitos, uso y privacidad (la sesión solo en el Llavero y solo hacia ESPN, la API sin documentar puede cambiar)
+  - `CHANGELOG.md` con `## [0.3.0] - sin publicar`; runbook con los síntomas de ESPN y cómo borrar los ítems del Llavero a mano
+  - Nada de lo escrito afirma una cifra de frescura de ESPN que el spike no haya medido
+- **Verify:** `test -s docs/espn-session.md && grep -q 'ESPN' README.md && grep -q '## \[0.3.0\]' CHANGELOG.md && grep -q 'ESPN' docs/runbook.md`
+- **Next step:** Escribir el esqueleto de `docs/espn-session.md` con los pasos de Safari y Chrome y huecos marcados para las capturas del humano
