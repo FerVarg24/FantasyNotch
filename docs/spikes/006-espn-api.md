@@ -43,11 +43,15 @@ Origen de cada dato: **log** (lo dijo un comando), **humano** (lo vio el autor) 
 
 - Las respuestas de la liga llevan `etag` débil, `cache-control: must-revalidate` y `expires: -1`, y **CloudFront no las cachea** (`Miss` siempre). Dos peticiones seguidas dieron cuerpos idénticos.
 - Con el filtro y la petición condicional, consultar cada 60 s cuesta un 304 vacío mientras nada cambia (cálculo). Sin filtro serían unos 66 MB por hora (cálculo). La app **tiene que** usar el filtro y `If-None-Match`, y como la sesión es efímera y sin `URLCache`, guarda ella misma el `etag`.
-- **Cada cuánto cambia `totalPointsLive` con partidos en vivo no se ha medido.**
+- **En vivo** (log, grabación del 2026-12-25 de 01:44 a 08:44 UTC, consulta cada 60 s con filtro e `If-None-Match`): 386 consultas, **30 respuestas 200 (unos 67 KB) y 356 respuestas 304 de 0 B**, sin ningún error ni 429. Hubo un hueco de 33 min (08:10–08:44) en el Mac que grababa.
+  - Solo hubo **un partido** del periodo 16, de las 01:15 UTC, y **ninguno de los 18 titulares** del matchup jugaba en él: los dos `totalPointsLive` siguieron en 0. Pero **tres jugadores de banca** sí jugaban, y su `appliedStatTotal` cambió en vivo (hasta 7.4, 13.7 y 9.9). ⇒ **Los puntos por jugador se actualizan durante el partido y `totalPointsLive` solo suma titulares.**
+  - Entre dos respuestas con cambios pasaron **1 min como mínimo, 3 de mediana**. Cambian `appliedStatTotal`, `stats[].appliedTotal` y las estadísticas crudas.
+  - A las **08:01 UTC, con el partido ya oficial, hubo otro cambio de puntos**: es una corrección tardía, que la app trataría como un aviso más (la spec ya contempla las negativas).
 
 ### 6. Estado de los partidos (log)
 - `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/<temporada>?view=proTeamSchedules_wl` (sin liga, 108 802 B, `cache-control: max-age=300`, cacheado en CloudFront) trae 33 entradas en `proTeams` (los 32 equipos más uno de «sin equipo»), cada una con `id`, `abbrev` y `byeWeek`, y `proGamesByScoringPeriod` con partidos que tienen `date` (milisegundos Unix), `homeProTeamId`, `awayProTeamId` y `statsOfficial`.
 - El periodo 15, ya jugado: **32 de 32 entradas con `statsOfficial: true`**. El periodo 16, sin empezar: 0 de 32. **No hay ningún campo de «en juego», reloj ni cuarto.**
+- En vivo (log): el partido de las 01:15 UTC pasó a `statsOfficial` en la descarga de las **04:45**, **3,5 h después del inicio**. El último cambio de puntos que se vio de sus jugadores fue a las 04:17, así que el paso a oficial llegó **unos 28 min después** (cálculo; el final real no se registró). El calendario se descargó cada 10 min, así que la precisión es de ±10 min.
 - Con `date` y `statsOfficial` se puede deducir, por cálculo, el estado de cada jugador a través de su `proTeamId`: **pendiente** antes de la hora de inicio, **terminado** con `statsOfficial`, **jugando** en medio. La ventana de juego del poller sale de las mismas fechas. **Cuánto tarda `statsOfficial` en pasar a `true` tras el final real no se ha medido.** Si tarda mucho, un jugador seguiría «jugando» después de terminar su partido.
 
 ### 7. Llavero entre builds (log)
@@ -78,13 +82,15 @@ Dos binarios desechables con el mismo código salvo una constante (`CDHash` `3f6
 - **FN-042:** la ventana de juego y el estado de cada jugador salen de `proTeamSchedules_wl`, cacheado como mucho una vez cada pocas horas porque es igual para todos. A Sleeper no se le consulta nada.
 
 ## Lo que no se pudo medir
-- **Puntos en vivo:** cada cuánto cambian `totalPointsLive` y `appliedStatTotal`, la frescura de ESPN respecto a la jugada y el retraso de `statsOfficial` tras el final. El primer partido del periodo 16 empieza unas 23 h después de este sondeo, así que necesita una grabación durante los partidos.
+- **La frescura respecto a la jugada real:** la grabación da cada cuánto cambian los puntos, no cuánto tardan desde la jugada. El objetivo de frescura de ESPN sigue sin cifra, como permite `PROJECT.md`.
+- **Puntos en vivo de titulares:** se vieron con jugadores de banca. Que un titular mueva `totalPointsLive` en vivo se deduce, pero no se observó.
+- **El retraso exacto de `statsOfficial`:** unos 28 min tras el último cambio de puntos visto, con un solo partido y ±10 min de precisión. En la app, un jugador puede seguir «jugando» hasta media hora después del final. Se acepta; si molesta, se revisa con más partidos.
 - **Playoffs de dos semanas:** esta liga usa periodos de una semana.
 - **El diálogo del Llavero con la app real:** se vio con binarios de prueba con la misma firma y sandbox, no con un build de Release de la app hecho con `scripts/package-release.sh`. Tampoco se probó qué pasa al pulsar «Permitir siempre» y luego actualizar otra vez.
 - **Cuánto dura una sesión** de ESPN antes de caducar.
 - **Una liga pública:** no se probó; la del autor es privada.
 
 Decisión: hosts lm-api-reads.fantasy.espn.com (API) · mystique-api.fantasy.espn.com y g.espncdn.com (solo logos) · nunca fantasy.espn.com/apis ni fan.api.espn.com
-Decisión: estado de partidos ESPN (proTeamSchedules_wl: fecha y statsOfficial por equipo; provisional hasta medir el retraso de statsOfficial en vivo, y si es excesivo, los teamStates públicos de Sleeper)
+Decisión: estado de partidos ESPN (proTeamSchedules_wl: fecha y statsOfficial por equipo; en vivo, statsOfficial llegó unos 28 min después del último cambio de puntos, y se acepta)
 Decisión: tras actualizar, aceptar el diálogo del Llavero y, si se deniega, volver a pegar la sesión (fer, 2026-12-24)
 Decisión: Llavero entre builds no (la versión nueva provoca un diálogo de macOS que pide la contraseña del Mac y la lectura bloquea; ni un certificado propio estable lo evita, y el de protección de datos no está disponible sin firma de Apple)
