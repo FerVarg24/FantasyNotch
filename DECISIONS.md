@@ -58,3 +58,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1798084992 | FN-036 | prepare()+fetch(); la parada solo se levanta con resume(afterHalt: true) | Why: la semana hace falta antes del turno de 60 s; AppModel llama a resume() en cada despertar
 - 1798111679 | deadline lease/FN-035/1798091535 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1798154712 | FN-041 | version 1 siempre es Sleeper; plataforma desconocida va al onboarding | Why: v0.2.0 no conoce platform y la deja en espn
+- 1798163140 | FN-041 | el merge lo hace el humano | Why: marathon: CODEOWNERS
